@@ -1,0 +1,355 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum RoleType {
+  SUPER_ADMIN
+  AGENCY_ADMIN
+  AGENCY_STAFF
+  CUSTOMER_ADMIN
+  CUSTOMER_STAFF
+
+  @@map("role_type")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+
+  @@map("account_status")
+}
+
+enum WhiteLabelMode {
+  FULL
+  POWERED_BY_TWS
+
+  @@map("white_label_mode")
+}
+
+enum PlanScope {
+  PLATFORM_AGENCY
+  PLATFORM_DIRECT
+  AGENCY_CUSTOMER
+
+  @@map("plan_scope")
+}
+
+enum IntegrationProvider {
+  EMAIL_SMTP_RESEND
+  FILE_STORAGE_S3
+  TWS_WHATSAPP_CONNECT
+  BILLING_GATEWAY
+
+  @@map("integration_provider")
+}
+
+enum FormStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@map("form_status")
+}
+
+enum FormBlockType {
+  HEADING
+  PARAGRAPH
+  SHORT_TEXT
+  LONG_TEXT
+  EMAIL
+  PHONE
+  MULTIPLE_CHOICE
+  CHECKBOXES
+  DROPDOWN
+  DATE_TIME
+  RATING
+  SCALE
+  FILE_UPLOAD
+  MEDIA
+  DIVIDER
+  PAGE_BREAK
+
+  @@map("form_block_type")
+}
+
+enum FormIntegrationType {
+  WEBHOOK
+  EMAIL_NOTIFY
+  TWS_WHATSAPP_CONNECT
+
+  @@map("form_integration_type")
+}
+
+model Plan {
+  id                   String    @id @default(uuid()) @db.Uuid
+  name                 String
+  slug                 String
+  scope                PlanScope
+  agencyId             String?   @map("agency_id") @db.Uuid
+  priceMonthlyCents    Int       @default(0) @map("price_monthly_cents")
+  currency             String    @default("INR")
+  limitsJson           Json      @default("{}") @map("limits_json")
+  allowsFullWhitelabel Boolean   @default(false) @map("allows_full_whitelabel")
+  isActive             Boolean   @default(true) @map("is_active")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  agency   Agency?   @relation("AgencyPlans", fields: [agencyId], references: [id], onDelete: Cascade)
+  agencies Agency[]  @relation("AgencySubscriptionPlan")
+  accounts Account[] @relation("AccountSubscriptionPlan")
+
+  @@unique([scope, slug, agencyId])
+  @@map("plans")
+}
+
+model Agency {
+  id                  String         @id @default(uuid()) @db.Uuid
+  name                String
+  slug                String         @unique
+  status              AccountStatus  @default(ACTIVE)
+  whitelabelMode      WhiteLabelMode @default(POWERED_BY_TWS) @map("whitelabel_mode")
+  customDomain        String?        @unique @map("custom_domain")
+  domainVerified      Boolean        @default(false) @map("domain_verified")
+  brandingJson        Json           @default("{}") @map("branding_json")
+  commercialRulesJson Json           @default("{}") @map("commercial_rules_json")
+  planId              String?        @map("plan_id") @db.Uuid
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  plan          Plan?          @relation("AgencySubscriptionPlan", fields: [planId], references: [id])
+  customPlans   Plan[]         @relation("AgencyPlans")
+  accounts      Account[]
+  users         User[]
+  forms         Form[]
+  formResponses FormResponse[]
+  auditLogs     AuditLog[]
+
+  @@index([customDomain])
+  @@map("agencies")
+}
+
+model Account {
+  id                    String        @id @default(uuid()) @db.Uuid
+  agencyId              String?       @map("agency_id") @db.Uuid
+  name                  String
+  slug                  String
+  ownerEmail            String        @map("owner_email")
+  timezone              String        @default("Asia/Kolkata")
+  notificationPrefsJson Json          @default("{}") @map("notification_prefs_json")
+  status                AccountStatus @default(ACTIVE)
+  planId                String?       @map("plan_id") @db.Uuid
+  subscriptionStatus    String        @default("ACTIVE") @map("subscription_status")
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  agency           Agency?           @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  plan             Plan?             @relation("AccountSubscriptionPlan", fields: [planId], references: [id])
+  users            User[]
+  forms            Form[]
+  formResponses    FormResponse[]
+  formIntegrations FormIntegration[]
+  auditLogs        AuditLog[]
+
+  @@unique([agencyId, slug])
+  @@index([agencyId])
+  @@index([slug])
+  @@map("accounts")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String    @map("password_hash")
+  role         RoleType
+  agencyId     String?   @map("agency_id") @db.Uuid
+  accountId    String?   @map("account_id") @db.Uuid
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  agency           Agency?    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  account          Account?   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  actorAuditLogs   AuditLog[] @relation("AuditActor")
+  impersonatedLogs AuditLog[] @relation("AuditImpersonator")
+
+  @@index([agencyId])
+  @@index([accountId])
+  @@map("users")
+}
+
+model FormTemplate {
+  id              String   @id @default(uuid()) @db.Uuid
+  slug            String   @unique
+  title           String
+  category        String
+  description     String
+  useCase         String   @map("use_case")
+  previewImageUrl String?  @map("preview_image_url")
+  blocksJson      Json     @default("[]") @map("blocks_json")
+  themeJson       Json     @default("{}") @map("theme_json")
+  settingsJson    Json     @default("{}") @map("settings_json")
+  isActive        Boolean  @default(true) @map("is_active")
+  sortOrder       Int      @default(0) @map("sort_order")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  forms Form[]
+
+  @@index([isActive, sortOrder])
+  @@map("form_templates")
+}
+
+model Form {
+  id              String     @id @default(uuid()) @db.Uuid
+  accountId       String     @map("account_id") @db.Uuid
+  agencyId        String?    @map("agency_id") @db.Uuid
+  templateId      String?    @map("template_id") @db.Uuid
+  title           String
+  slug            String
+  description     String?
+  status          FormStatus @default(DRAFT)
+  themeJson       Json       @default("{}") @map("theme_json")
+  settingsJson    Json       @default("{}") @map("settings_json")
+  viewCount       Int        @default(0) @map("view_count")
+  submissionCount Int        @default(0) @map("submission_count")
+  publishedAt     DateTime?  @map("published_at") @db.Timestamptz
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+
+  account      Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agency       Agency?           @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  template     FormTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  blocks       FormBlock[]
+  responses    FormResponse[]
+  integrations FormIntegration[]
+
+  @@unique([accountId, slug])
+  @@index([agencyId])
+  @@index([accountId, status])
+  @@map("forms")
+}
+
+model FormBlock {
+  id             String        @id @default(uuid()) @db.Uuid
+  formId         String        @map("form_id") @db.Uuid
+  pageIndex      Int           @default(0) @map("page_index")
+  sortOrder      Int           @default(0) @map("sort_order")
+  type           FormBlockType
+  label          String
+  description    String?
+  placeholder    String?
+  required       Boolean       @default(false)
+  defaultValue   String?       @map("default_value")
+  optionsJson    Json          @default("[]") @map("options_json")
+  validationJson Json          @default("{}") @map("validation_json")
+  logicJson      Json          @default("[]") @map("logic_json")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  form    Form             @relation(fields: [formId], references: [id], onDelete: Cascade)
+  answers ResponseAnswer[]
+
+  @@index([formId, pageIndex, sortOrder])
+  @@map("form_blocks")
+}
+
+model FormResponse {
+  id                   String   @id @default(uuid()) @db.Uuid
+  formId               String   @map("form_id") @db.Uuid
+  accountId            String   @map("account_id") @db.Uuid
+  agencyId             String?  @map("agency_id") @db.Uuid
+  respondentEmail      String?  @map("respondent_email")
+  totalScore           Int?     @map("total_score")
+  calculatedTotalCents Int?     @map("calculated_total_cents")
+  metadataJson         Json     @default("{}") @map("metadata_json")
+  submittedAt          DateTime @default(now()) @map("submitted_at") @db.Timestamptz
+
+  form    Form             @relation(fields: [formId], references: [id], onDelete: Cascade)
+  account Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  agency  Agency?          @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  answers ResponseAnswer[]
+
+  @@index([formId, submittedAt])
+  @@index([accountId, submittedAt])
+  @@index([agencyId, submittedAt])
+  @@map("form_responses")
+}
+
+model ResponseAnswer {
+  id                 String        @id @default(uuid()) @db.Uuid
+  responseId         String        @map("response_id") @db.Uuid
+  blockId            String?       @map("block_id") @db.Uuid
+  blockLabelSnapshot String        @map("block_label_snapshot")
+  blockTypeSnapshot  FormBlockType @map("block_type_snapshot")
+  valueText          String?       @map("value_text")
+  valueJson          Json?         @map("value_json")
+  fileUrl            String?       @map("file_url")
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  response FormResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  block    FormBlock?   @relation(fields: [blockId], references: [id], onDelete: SetNull)
+
+  @@index([responseId])
+  @@index([blockId])
+  @@map("response_answers")
+}
+
+model FormIntegration {
+  id         String              @id @default(uuid()) @db.Uuid
+  accountId  String              @map("account_id") @db.Uuid
+  formId     String?             @map("form_id") @db.Uuid
+  type       FormIntegrationType
+  name       String
+  configJson Json                @default("{}") @map("config_json")
+  isEnabled  Boolean             @default(true) @map("is_enabled")
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  form    Form?   @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([formId])
+  @@map("form_integrations")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorUserId    String   @map("actor_user_id") @db.Uuid
+  impersonatedBy String?  @map("impersonated_by") @db.Uuid
+  agencyId       String?  @map("agency_id") @db.Uuid
+  accountId      String?  @map("account_id") @db.Uuid
+  action         String
+  metadataJson   Json     @default("{}") @map("metadata_json")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor        User     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+  impersonator User?    @relation("AuditImpersonator", fields: [impersonatedBy], references: [id], onDelete: SetNull)
+  agency       Agency?  @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  account      Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, createdAt])
+  @@index([accountId, createdAt])
+  @@map("audit_logs")
+}
+
+model PlatformIntegration {
+  id                   String              @id @default(uuid()) @db.Uuid
+  provider             IntegrationProvider @unique
+  displayName          String              @map("display_name")
+  isEnabled            Boolean             @default(false) @map("is_enabled")
+  configJson           Json                @default("{}") @map("config_json")
+  secretsConfiguredMap Json                @default("{}") @map("secrets_configured_map")
+  secretsJson          Json                @default("{}") @map("secrets_json")
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("platform_integrations")
+}

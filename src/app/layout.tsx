@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import type { CSSProperties } from "react";
+import { getRequestTenant } from "@/lib/request-tenant";
+import "./globals.css";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const tenant = await getRequestTenant();
+  return {
+    title: `${tenant.branding.brandName} — No-Code Form Builder`,
+    description: "Multi-tenant white-label SaaS form builder and response platform",
+  };
+}
+
+const THEME_INIT_SCRIPT = `(function(){try{var k='tws-forms-theme';var s=localStorage.getItem(k);var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
+
+export default async function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const tenant = await getRequestTenant();
+
+  const themeVars = {
+    "--brand-primary": tenant.branding.primaryColor,
+    "--brand-accent": tenant.branding.accentColor,
+  } as CSSProperties;
+
+  return (
+    <html lang="en" style={themeVars} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body
+        className="min-h-screen antialiased bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors"
+        suppressHydrationWarning
+      >
+        {children}
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --brand-primary: #4f46e5;
+  --brand-accent: #0f172a;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+}
+
+/* Adaptive dark-mode surfaces across all SuperMan, Agency, Customer & Inspector workspaces */
+.dark .tws-dark-surface .bg-white {
+  background-color: #0f172a;
+}
+
+.dark .tws-dark-surface .bg-slate-50,
+.dark .tws-dark-surface .bg-slate-50\/70,
+.dark .tws-dark-surface .bg-slate-50\/60 {
+  background-color: #1e293b;
+}
+
+.dark .tws-dark-surface .bg-slate-100 {
+  background-color: #1e293b;
+}
+
+.dark .tws-dark-surface .hover\:bg-slate-50:hover,
+.dark .tws-dark-surface .hover\:bg-slate-50\/60:hover,
+.dark .tws-dark-surface .hover\:bg-slate-100:hover {
+  background-color: #1e293b;
+}
+
+.dark .tws-dark-surface .border-slate-100,
+.dark .tws-dark-surface .border-slate-200,
+.dark .tws-dark-surface .border-slate-300 {
+  border-color: #334155;
+}
+
+.dark .tws-dark-surface .divide-slate-100 > :not(:last-child) {
+  border-color: #1e293b;
+}
+
+.dark .tws-dark-surface .text-slate-900,
+.dark .tws-dark-surface .text-slate-800 {
+  color: #f1f5f9;
+}
+
+.dark .tws-dark-surface .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.dark .tws-dark-surface .text-slate-600,
+.dark .tws-dark-surface .text-slate-500 {
+  color: #94a3b8;
+}
+
+.dark .tws-dark-surface .text-slate-400 {
+  color: #64748b;
+}
+
+.dark .tws-dark-surface .bg-slate-900 {
+  background-color: var(--brand-primary, #4f46e5);
+}
+
+.dark .tws-dark-surface .hover\:bg-slate-800:hover {
+  opacity: 0.92;
+}
+
+.dark .tws-dark-surface .text-indigo-600,
+.dark .tws-dark-surface .text-indigo-700,
+.dark .tws-dark-surface .text-indigo-800 {
+  color: #818cf8;
+}
+
+.dark .tws-dark-surface .bg-indigo-50 {
+  background-color: rgba(49, 46, 129, 0.45);
+}
+
+.dark .tws-dark-surface .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.45);
+}
+
+.dark .tws-dark-surface .text-emerald-700,
+.dark .tws-dark-surface .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+.dark .tws-dark-surface .bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.45);
+}
+
+.dark .tws-dark-surface .text-amber-700 {
+  color: #fcd34d;
+}
+
+.dark .tws-dark-surface .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.45);
+}
+
+.dark .tws-dark-surface .text-red-700 {
+  color: #fca5a5;
+}
+
+.dark
+  .tws-dark-surface
+  input:not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+.dark .tws-dark-surface select,
+.dark .tws-dark-surface textarea {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.dark .tws-dark-surface input::placeholder,
+.dark .tws-dark-surface textarea::placeholder {
+  color: #64748b;
+}
