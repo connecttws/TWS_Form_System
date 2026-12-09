@@ -96,6 +96,9 @@ export async function POST(request: NextRequest) {
           borderRadius: "lg",
         } as Prisma.InputJsonValue,
         settingsJson: {
+          layoutMode: "one_by_one",
+          autoAdvance: true,
+          passAnswersToRedirect: false,
           submitLabel: "Submit",
           afterSubmitAction: "thank_you",
           thankYouTitle: "Thank you!",

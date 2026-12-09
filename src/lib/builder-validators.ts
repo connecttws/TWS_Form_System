@@ -85,6 +85,9 @@ export const builderThemeSchema = z.object({
 });
 
 export const builderSettingsSchema = z.object({
+  layoutMode: z.enum(["classic", "one_by_one"]).default("classic"),
+  autoAdvance: z.boolean().default(true),
+  passAnswersToRedirect: z.boolean().default(false),
   submitLabel: z.string().trim().min(1).max(60).default("Submit"),
   afterSubmitAction: z.enum(["thank_you", "redirect"]).default("thank_you"),
   thankYouTitle: z.string().trim().min(1).max(160).default("Thank you!"),

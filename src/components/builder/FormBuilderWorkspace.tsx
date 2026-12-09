@@ -290,7 +290,7 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="hidden md:flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 text-xs">
+          <div className="flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setMode("edit")}
@@ -430,18 +430,62 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
             <div className="max-w-2xl mx-auto space-y-3 pb-16">
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
                 <div className="h-2 w-full" style={{ backgroundColor: theme.primaryColor }} />
-                <div className="p-5 flex items-center justify-between">
+                <div className="p-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase">
-                      Form Canvas
+                      Form Canvas (Block Editor)
                     </p>
                     <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                       {title}
                     </h3>
                   </div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {blocks.length} blocks
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Form Layout Mode"
+                      value={settings.layoutMode ?? "one_by_one"}
+                      onChange={(e) => {
+                        setSettings({
+                          ...settings,
+                          layoutMode: e.target.value as "one_by_one" | "classic",
+                        });
+                        markDirty();
+                      }}
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                    >
+                      <option value="one_by_one">1 Question / Card</option>
+                      <option value="classic">Classic Scroll</option>
+                    </select>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {blocks.length} blocks
+                    </span>
+                  </div>
+                </div>
+
+                <div className="px-5 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-indigo-50/70 dark:bg-indigo-950/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-indigo-900 dark:text-indigo-200">
+                    {(settings.layoutMode ?? "one_by_one") === "one_by_one"
+                      ? "1 Question / Card (Segmented) active — check original preview on Desktop or Mobile:"
+                      : "Classic Scroll layout active — check original preview on Desktop or Mobile:"}
                   </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setMode("desktop")}
+                      className="inline-flex items-center gap-1 rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
+                    >
+                      <Monitor className="h-3.5 w-3.5" />
+                      Desktop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode("mobile")}
+                      className="inline-flex items-center gap-1 rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
+                    >
+                      <Smartphone className="h-3.5 w-3.5" />
+                      Mobile
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -584,13 +628,72 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
               })}
             </div>
           ) : (
-            <FormPreviewRenderer
-              title={title}
-              theme={theme}
-              settings={settings}
-              blocks={blocks}
-              viewport={mode}
-            />
+            <div className="space-y-4">
+              <div className="max-w-3xl mx-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    Live Preview ({mode === "desktop" ? "Desktop" : "Mobile"})
+                  </span>
+                  <select
+                    aria-label="Preview Layout Mode"
+                    value={settings.layoutMode ?? "one_by_one"}
+                    onChange={(e) => {
+                      setSettings({
+                        ...settings,
+                        layoutMode: e.target.value as "one_by_one" | "classic",
+                      });
+                      markDirty();
+                    }}
+                    className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 font-medium text-slate-700 dark:text-slate-200"
+                  >
+                    <option value="one_by_one">1 Question / Card</option>
+                    <option value="classic">Classic Scroll</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMode("desktop")}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium border ${
+                      mode === "desktop"
+                        ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
+                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    <Monitor className="h-3.5 w-3.5" />
+                    Desktop
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("mobile")}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium border ${
+                      mode === "mobile"
+                        ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300"
+                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    }`}
+                  >
+                    <Smartphone className="h-3.5 w-3.5" />
+                    Mobile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("edit")}
+                    className="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    Back to Blocks
+                  </button>
+                </div>
+              </div>
+
+              <FormPreviewRenderer
+                title={title}
+                theme={theme}
+                settings={settings}
+                blocks={blocks}
+                viewport={mode}
+              />
+            </div>
           )}
         </main>
 
@@ -614,6 +717,7 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
             setSettings(nextSettings);
             markDirty();
           }}
+          onPreviewViewport={(viewport) => setMode(viewport)}
         />
       </div>
 

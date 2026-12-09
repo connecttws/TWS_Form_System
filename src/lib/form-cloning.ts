@@ -52,7 +52,7 @@ export function slugifyFormTitle(input: string): string {
  */
 export function buildClonedFormPayload(
   template: ClonedTemplateSource,
-  options?: { title?: string; slug?: string }
+  options?: { title?: string; slug?: string; layoutMode?: "classic" | "one_by_one" }
 ): ClonedFormPayload {
   const rawBlocks = Array.isArray(template.blocksJson)
     ? (deepCloneJson(template.blocksJson) as TemplateBlockSeed[])
@@ -64,11 +64,17 @@ export function buildClonedFormPayload(
       : {}) as Partial<FormThemeConfig>
   );
 
-  const clonedSettings = deepCloneJson(
+  const rawSettings = deepCloneJson(
     (template.settingsJson && typeof template.settingsJson === "object"
       ? template.settingsJson
       : {}) as Partial<FormSettingsConfig>
   );
+
+  const clonedSettings: Partial<FormSettingsConfig> = {
+    ...rawSettings,
+    layoutMode: options?.layoutMode ?? rawSettings.layoutMode ?? "one_by_one",
+    autoAdvance: rawSettings.autoAdvance ?? true,
+  };
 
   const title = options?.title?.trim() || template.title;
   const slug = slugifyFormTitle(options?.slug?.trim() || title);

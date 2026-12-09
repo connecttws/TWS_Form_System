@@ -24,6 +24,7 @@ export const cloneFromTemplateSchema = z.object({
     .max(80)
     .regex(slugRegex, "Slug must be lowercase alphanumeric with hyphens")
     .optional(),
+  layoutMode: z.enum(["classic", "one_by_one"]).optional(),
 });
 
 export const updateFormMetaSchema = z.object({

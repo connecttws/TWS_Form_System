@@ -54,6 +54,9 @@ export interface FormThemeConfig {
 }
 
 export interface FormSettingsConfig {
+  layoutMode?: "classic" | "one_by_one";
+  autoAdvance?: boolean;
+  passAnswersToRedirect?: boolean;
   submitLabel: string;
   afterSubmitAction: "thank_you" | "redirect";
   thankYouTitle: string;

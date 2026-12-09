@@ -19,6 +19,7 @@ interface BlockInspectorPanelProps {
   onChangeTheme: (next: FormThemeConfig) => void;
   settings: FormSettingsConfig;
   onChangeSettings: (next: FormSettingsConfig) => void;
+  onPreviewViewport?: (viewport: "desktop" | "mobile") => void;
 }
 
 export function BlockInspectorPanel({
@@ -31,6 +32,7 @@ export function BlockInspectorPanel({
   onChangeTheme,
   settings,
   onChangeSettings,
+  onPreviewViewport,
 }: BlockInspectorPanelProps) {
   const [tab, setTab] = useState<"block" | "design" | "settings">("block");
 
@@ -394,6 +396,58 @@ export function BlockInspectorPanel({
         {tab === "settings" ? (
           <div className="space-y-4">
             <div>
+              <label className="block font-medium text-slate-700">Form Layout Mode</label>
+              <select
+                value={settings.layoutMode ?? "one_by_one"}
+                onChange={(e) =>
+                  onChangeSettings({
+                    ...settings,
+                    layoutMode: e.target.value as "classic" | "one_by_one",
+                  })
+                }
+                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"
+              >
+                <option value="one_by_one">One Question Per Card (Segmented)</option>
+                <option value="classic">Classic Scroll (All fields)</option>
+              </select>
+              {onPreviewViewport ? (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/40 px-2.5 py-2 text-[11px] text-indigo-800 dark:text-indigo-200">
+                  <span>Check live preview:</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onPreviewViewport("desktop")}
+                      className="rounded border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2 py-0.5 font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100"
+                    >
+                      Desktop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onPreviewViewport("mobile")}
+                      className="rounded border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 px-2 py-0.5 font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100"
+                    >
+                      Mobile
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {(settings.layoutMode ?? "one_by_one") === "one_by_one" ? (
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 cursor-pointer">
+                <span>Auto-advance &amp; auto-submit (No Submit button)</span>
+                <input
+                  type="checkbox"
+                  checked={settings.autoAdvance ?? true}
+                  onChange={(e) =>
+                    onChangeSettings({ ...settings, autoAdvance: e.target.checked })
+                  }
+                  className="rounded border-slate-300"
+                />
+              </label>
+            ) : null}
+
+            <div>
               <label className="block font-medium text-slate-700">Public URL Slug</label>
               <input
                 value={slug}
@@ -402,16 +456,18 @@ export function BlockInspectorPanel({
               />
             </div>
 
-            <div>
-              <label className="block font-medium text-slate-700">Submit Button Label</label>
-              <input
-                value={settings.submitLabel}
-                onChange={(e) =>
-                  onChangeSettings({ ...settings, submitLabel: e.target.value })
-                }
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
-              />
-            </div>
+            {settings.layoutMode !== "one_by_one" || settings.autoAdvance === false ? (
+              <div>
+                <label className="block font-medium text-slate-700">Submit Button Label</label>
+                <input
+                  value={settings.submitLabel}
+                  onChange={(e) =>
+                    onChangeSettings({ ...settings, submitLabel: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
+                />
+              </div>
+            ) : null}
 
             <div>
               <label className="block font-medium text-slate-700">After Submission</label>
@@ -426,7 +482,7 @@ export function BlockInspectorPanel({
                 className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"
               >
                 <option value="thank_you">Show Thank-You Screen</option>
-                <option value="redirect">Redirect to External URL</option>
+                <option value="redirect">Redirect / Open Next Task (e.g. Calendar)</option>
               </select>
             </div>
 
@@ -455,16 +511,34 @@ export function BlockInspectorPanel({
                 </div>
               </>
             ) : (
-              <div>
-                <label className="block font-medium text-slate-700">Redirect URL</label>
-                <input
-                  value={settings.redirectUrl ?? ""}
-                  onChange={(e) =>
-                    onChangeSettings({ ...settings, redirectUrl: e.target.value })
-                  }
-                  placeholder="https://yoursite.com/thank-you"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
-                />
+              <div className="space-y-3">
+                <div>
+                  <label className="block font-medium text-slate-700">
+                    Next Task / Redirect URL (e.g. TWS Calendar)
+                  </label>
+                  <input
+                    value={settings.redirectUrl ?? ""}
+                    onChange={(e) =>
+                      onChangeSettings({ ...settings, redirectUrl: e.target.value })
+                    }
+                    placeholder="https://cal.tws.com/your-slug/discovery"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
+                  />
+                </div>
+                <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 cursor-pointer">
+                  <span>Pass email &amp; name in redirect URL</span>
+                  <input
+                    type="checkbox"
+                    checked={settings.passAnswersToRedirect ?? false}
+                    onChange={(e) =>
+                      onChangeSettings({
+                        ...settings,
+                        passAnswersToRedirect: e.target.checked,
+                      })
+                    }
+                    className="rounded border-slate-300"
+                  />
+                </label>
               </div>
             )}
 

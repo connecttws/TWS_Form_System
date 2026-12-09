@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
     const cloned = buildClonedFormPayload(template, {
       title: parsed.data.title,
       slug: parsed.data.slug,
+      layoutMode: parsed.data.layoutMode,
     });
     const uniqueSlug = await findUniqueFormSlug(account.id, cloned.slug);
 

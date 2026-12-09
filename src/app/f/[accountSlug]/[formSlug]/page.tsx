@@ -80,6 +80,9 @@ export default async function PublicFormPage(context: {
   };
 
   const defaultSettings: FormSettingsConfig = {
+    layoutMode: "one_by_one",
+    autoAdvance: true,
+    passAnswersToRedirect: false,
     submitLabel: "Submit",
     afterSubmitAction: "thank_you",
     thankYouTitle: "Thank you!",

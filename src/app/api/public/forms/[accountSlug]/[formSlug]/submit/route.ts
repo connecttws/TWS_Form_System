@@ -13,6 +13,16 @@ const submitPayloadSchema = z.object({
   answers: z.record(z.string(), z.unknown()).default({}),
 });
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ accountSlug: string; formSlug: string }> }
@@ -23,7 +33,10 @@ export async function POST(
     if (!limit.allowed) {
       return NextResponse.json(
         { error: "Too many submissions from your connection. Please wait a minute." },
-        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+        {
+          status: 429,
+          headers: { ...CORS_HEADERS, "Retry-After": String(limit.retryAfterSeconds) },
+        }
       );
     }
 
@@ -37,7 +50,10 @@ export async function POST(
     const body = await request.json();
     const parsed = submitPayloadSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid submission payload." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid submission payload." },
+        { status: 400, headers: CORS_HEADERS }
+      );
     }
 
     const form = await prisma.form.findFirst({
@@ -57,7 +73,10 @@ export async function POST(
     });
 
     if (!form) {
-      return NextResponse.json({ error: "Form not found or unavailable." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Form not found or unavailable." },
+        { status: 404, headers: CORS_HEADERS }
+      );
     }
 
     const settings = (
@@ -66,8 +85,8 @@ export async function POST(
 
     if (settings.isAcceptingResponses === false) {
       return NextResponse.json(
-        { error: settings.closedMessage || "This form is no longer accepting responses." },
-        { status: 403 }
+        { error: settings.closedMessage || "This form is currently closed." },
+        { status: 403, headers: CORS_HEADERS }
       );
     }
 
@@ -75,7 +94,7 @@ export async function POST(
     if (!validation.ok) {
       return NextResponse.json(
         { error: validation.error, fieldErrors: validation.fieldErrors },
-        { status: 400 }
+        { status: 400, headers: CORS_HEADERS }
       );
     }
 
@@ -132,7 +151,20 @@ export async function POST(
       })),
     });
 
-    const safeRedirectUrl = isSafeHttpUrl(settings.redirectUrl) ? settings.redirectUrl!.trim() : null;
+    let safeRedirectUrl = isSafeHttpUrl(settings.redirectUrl) ? settings.redirectUrl!.trim() : null;
+    if (safeRedirectUrl && settings.passAnswersToRedirect) {
+      try {
+        const u = new URL(safeRedirectUrl);
+        if (validation.respondentEmail) u.searchParams.set("email", validation.respondentEmail);
+        if (validation.totalScore !== null) u.searchParams.set("score", String(validation.totalScore));
+        u.searchParams.set("responseId", response.id);
+        const firstText = validation.answers.find((a) => a.blockTypeSnapshot === "SHORT_TEXT");
+        if (firstText?.valueText) u.searchParams.set("name", firstText.valueText);
+        safeRedirectUrl = u.toString();
+      } catch {
+        // Keep base safeRedirectUrl
+      }
+    }
 
     return NextResponse.json(
       {
@@ -147,7 +179,7 @@ export async function POST(
         thankYouMessage: settings.thankYouMessage ?? "Your response has been recorded.",
         redirectUrl: safeRedirectUrl,
       },
-      { status: 201 }
+      { status: 201, headers: CORS_HEADERS }
     );
   } catch (error) {
     console.error("Public submission error:", error);
