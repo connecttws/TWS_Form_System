@@ -11,16 +11,16 @@ const globalForPrisma = globalThis as unknown as {
 export function extractSchemaFromUrl(connectionString: string): string {
   try {
     const parsed = new URL(connectionString);
-    return parsed.searchParams.get("schema") || "tws-forms";
+    return parsed.searchParams.get("schema") || "tws_forms";
   } catch {
-    return "tws-forms";
+    return "tws_forms";
   }
 }
 
 function getOrCreatePrismaClient(): PrismaClient {
   const connectionString =
     process.env.DATABASE_URL ??
-    "postgresql://postgres:postgres@localhost:5432/tws_forms?schema=tws-forms";
+    "postgresql://postgres:postgres@localhost:5432/tws_forms?schema=tws_forms";
 
   if (globalForPrisma.prisma && globalForPrisma.dbUrl === connectionString) {
     return globalForPrisma.prisma;
