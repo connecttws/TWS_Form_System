@@ -1,11 +1,32 @@
 import Redis from "ioredis";
 
-const KEY_PREFIX = "tws_forms:";
+const DEFAULT_KEY_PREFIX = "tws_forms:";
+
+function getKeyPrefix(): string {
+  const configured = process.env.REDIS_KEY_PREFIX?.trim();
+  if (configured) {
+    return configured.endsWith(":") ? configured : `${configured}:`;
+  }
+  const envPrefix = process.env.REDIS_ENV_PREFIX?.trim();
+  if (envPrefix) {
+    return `${DEFAULT_KEY_PREFIX}${envPrefix}:`;
+  }
+  return DEFAULT_KEY_PREFIX;
+}
+
+export function isRedisEnabled(): boolean {
+  const enabled = process.env.REDIS_ENABLED?.trim().toLowerCase();
+  if (enabled === "false" || enabled === "0" || enabled === "no") return false;
+  const disabled = process.env.DISABLE_REDIS?.trim().toLowerCase();
+  if (disabled === "true" || disabled === "1" || disabled === "yes") return false;
+  return true;
+}
 
 let ioredisClient: Redis | null = null;
 let ioredisUrlUsed = "";
 
 function getUpstashConfig(): { url: string; token: string } | null {
+  if (!isRedisEnabled()) return null;
   const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
   const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
   if (url && token) {
@@ -15,6 +36,7 @@ function getUpstashConfig(): { url: string; token: string } | null {
 }
 
 function getIoRedisClient(): Redis | null {
+  if (!isRedisEnabled()) return null;
   const url = process.env.REDIS_URL?.trim();
   if (!url) return null;
 
@@ -70,10 +92,12 @@ async function upstashCommand<T = unknown>(command: Array<string | number>): Pro
 }
 
 export function prefixRedisKey(key: string): string {
-  return key.startsWith(KEY_PREFIX) ? key : `${KEY_PREFIX}${key}`;
+  const prefix = getKeyPrefix();
+  return key.startsWith(prefix) ? key : `${prefix}${key}`;
 }
 
 export function hasRedisConfigured(): "upstash" | "ioredis" | null {
+  if (!isRedisEnabled()) return null;
   if (getUpstashConfig()) return "upstash";
   if (process.env.REDIS_URL?.trim()) return "ioredis";
   return null;
