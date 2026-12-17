@@ -23,7 +23,7 @@ Multi-tenant form builder, template library, and submission management platform 
 Copy `.env.example` to `.env` and configure the values for your environment:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/tws_forms?schema=tws-forms"
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/tws_forms?schema=tws_forms"
 
 # Upstash Redis (REST) or optional standard REDIS_URL
 UPSTASH_REDIS_REST_URL=""
