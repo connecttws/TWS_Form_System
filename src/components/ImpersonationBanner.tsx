@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft, Eye, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -28,7 +28,7 @@ export function ImpersonationBanner({ actingAsEmail, actingAsRole }: Impersonati
   }
 
   return (
-    <div className="bg-amber-500 text-slate-950 px-6 py-2 text-xs font-medium flex items-center justify-between gap-4">
+    <div className="bg-amber-500 text-slate-950 px-4 sm:px-6 py-2 text-xs font-medium flex flex-wrap items-center justify-between gap-3 shadow-sm">
       <div className="flex items-center gap-2">
         <Eye className="h-4 w-4 shrink-0" />
         <span>
@@ -40,9 +40,13 @@ export function ImpersonationBanner({ actingAsEmail, actingAsRole }: Impersonati
         type="button"
         onClick={handleReturn}
         disabled={exiting}
-        className="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 transition shadow-xs"
       >
-        <ArrowLeft className="h-3.5 w-3.5" />
+        {exiting ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <ArrowLeft className="h-3.5 w-3.5" />
+        )}
         {exiting ? "Returning..." : "Return to SuperMan Admin"}
       </button>
     </div>

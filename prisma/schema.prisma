@@ -159,6 +159,7 @@ model Account {
   forms            Form[]
   formResponses    FormResponse[]
   formIntegrations FormIntegration[]
+  crmTokens        FormCrmToken[]
   auditLogs        AuditLog[]
 
   @@unique([agencyId, slug])
@@ -237,6 +238,7 @@ model Form {
   blocks       FormBlock[]
   responses    FormResponse[]
   integrations FormIntegration[]
+  crmTokens    FormCrmToken[]
 
   @@unique([accountId, slug])
   @@index([agencyId])
@@ -274,6 +276,8 @@ model FormResponse {
   accountId            String   @map("account_id") @db.Uuid
   agencyId             String?  @map("agency_id") @db.Uuid
   respondentEmail      String?  @map("respondent_email")
+  respondentPhone      String?  @map("respondent_phone")
+  externalLeadId       String?  @map("external_lead_id")
   totalScore           Int?     @map("total_score")
   calculatedTotalCents Int?     @map("calculated_total_cents")
   metadataJson         Json     @default("{}") @map("metadata_json")
@@ -286,6 +290,9 @@ model FormResponse {
 
   @@index([formId, submittedAt])
   @@index([accountId, submittedAt])
+  @@index([accountId, respondentEmail])
+  @@index([accountId, respondentPhone])
+  @@index([accountId, externalLeadId])
   @@index([agencyId, submittedAt])
   @@map("form_responses")
 }
@@ -326,6 +333,26 @@ model FormIntegration {
   @@index([accountId])
   @@index([formId])
   @@map("form_integrations")
+}
+
+model FormCrmToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  accountId   String    @map("account_id") @db.Uuid
+  formId      String?   @map("form_id") @db.Uuid
+  name        String    @default("CRM Integration")
+  tokenPrefix String    @map("token_prefix")
+  tokenHash   String    @unique @map("token_hash")
+  isActive    Boolean   @default(true) @map("is_active")
+  lastUsedAt  DateTime? @map("last_used_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  form    Form?   @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, isActive])
+  @@index([formId, isActive])
+  @@map("form_crm_tokens")
 }
 
 model AuditLog {

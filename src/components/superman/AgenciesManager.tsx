@@ -1,8 +1,9 @@
 "use client";
 
-import { Eye, Globe, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Eye, Globe, Loader2, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/ToastProvider";
 import { formatMoney } from "@/lib/format";
 
 export interface AgencyRow {
@@ -41,6 +42,7 @@ interface AgenciesManagerProps {
 
 export function AgenciesManager({ initialAgencies, agencyPlans }: AgenciesManagerProps) {
   const router = useRouter();
+  const toast = useToast();
   const [agencies, setAgencies] = useState<AgencyRow[]>(initialAgencies);
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +88,9 @@ export function AgenciesManager({ initialAgencies, agencyPlans }: AgenciesManage
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to create agency.");
+        const msg = data.error ?? "Failed to create agency.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
 
@@ -96,6 +100,7 @@ export function AgenciesManager({ initialAgencies, agencyPlans }: AgenciesManage
       setAdminEmail("");
       setCustomDomain("");
       setShowCreate(false);
+      toast.success("Agency provisioned.");
       await reloadAgencies();
       router.refresh();
     } finally {
@@ -272,8 +277,9 @@ export function AgenciesManager({ initialAgencies, agencyPlans }: AgenciesManage
             <button
               type="submit"
               disabled={creating}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 shadow-sm disabled:opacity-50"
             >
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {creating ? "Provisioning..." : "Create Agency"}
             </button>
           </div>
@@ -392,9 +398,9 @@ export function AgenciesManager({ initialAgencies, agencyPlans }: AgenciesManage
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleImpersonate(agency.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                       >
-                        <Eye className="h-3.5 w-3.5" />
+                        {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
                         Impersonate
                       </button>
                       <button

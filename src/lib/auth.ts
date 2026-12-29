@@ -2,7 +2,7 @@ import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { prisma, withDbRetry } from "@/lib/db";
 import { assertRole, getDashboardPathForRole, TenantAuthorizationError } from "@/lib/tenant-scope";
 import type { SessionPayload, UserRole } from "@/types/tenant";
 
@@ -304,28 +304,54 @@ export async function resolveControlPlaneUserForDirectLogin(
   }
 }
 
+const ACTOR_ACTIVE_CACHE_TTL_MS = 30_000;
+const globalActorCache = globalThis as typeof globalThis & {
+  __twsFormsActorActiveCache?: Map<string, { active: boolean; expiresAt: number }>;
+};
+
+function getActorActiveCache() {
+  if (!globalActorCache.__twsFormsActorActiveCache) {
+    globalActorCache.__twsFormsActorActiveCache = new Map();
+  }
+  return globalActorCache.__twsFormsActorActiveCache;
+}
+
 /**
  * Verifies against the database that the session's user, agency, and customer account remain ACTIVE.
  */
 export async function isSessionActorActive(session: SessionPayload): Promise<boolean> {
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: {
-      role: true,
-      isActive: true,
-      agency: { select: { status: true, externalOrganizationId: true } },
-      account: { select: { status: true, externalOrganizationId: true } },
-    },
-  });
-
-  if (!user || !user.isActive) return false;
-  if (user.agency && user.agency.status !== "ACTIVE") return false;
-  if (user.account && user.account.status !== "ACTIVE") return false;
-  if (user.role !== "SUPER_ADMIN") {
-    const extOrgId = user.account?.externalOrganizationId || user.agency?.externalOrganizationId;
-    if (extOrgId && !(await checkControlPlaneFormsAccess(extOrgId))) return false;
+  const cache = getActorActiveCache();
+  const cached = cache.get(session.userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.active;
   }
-  return true;
+
+  const user = await withDbRetry((client) =>
+    client.user.findUnique({
+      where: { id: session.userId },
+      select: {
+        role: true,
+        isActive: true,
+        agency: { select: { status: true, externalOrganizationId: true } },
+        account: { select: { status: true, externalOrganizationId: true } },
+      },
+    })
+  );
+
+  let active = true;
+  if (!user || !user.isActive) active = false;
+  else if (user.agency && user.agency.status !== "ACTIVE") active = false;
+  else if (user.account && user.account.status !== "ACTIVE") active = false;
+  else if (user.role !== "SUPER_ADMIN") {
+    const extOrgId = user.account?.externalOrganizationId || user.agency?.externalOrganizationId;
+    if (extOrgId && !(await checkControlPlaneFormsAccess(extOrgId))) active = false;
+  }
+
+  cache.set(session.userId, {
+    active,
+    expiresAt: Date.now() + ACTOR_ACTIVE_CACHE_TTL_MS,
+  });
+  return active;
 }
 
 export async function getCurrentSession(): Promise<SessionPayload | null> {
