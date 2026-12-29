@@ -70,8 +70,11 @@ export function buildClonedFormPayload(
       : {}) as Partial<FormSettingsConfig>
   );
 
+  // Strip template-only metadata from cloned live form settings while preserving runtime form settings
+  const { tags: _tplTags, implementationRecommendations: _tplRecs, ...runtimeSettings } = rawSettings;
+
   const clonedSettings: Partial<FormSettingsConfig> = {
-    ...rawSettings,
+    ...runtimeSettings,
     layoutMode: options?.layoutMode ?? rawSettings.layoutMode ?? "one_by_one",
     autoAdvance: rawSettings.autoAdvance ?? true,
   };

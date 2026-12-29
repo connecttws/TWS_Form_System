@@ -287,9 +287,16 @@ async function main() {
     },
   });
 
-  // 6. Seed 10 Ready-Made Editable Form Templates
+  // 6. Seed 12 Ready-Made Editable Form Templates
   const seededTemplates = new Map<string, Awaited<ReturnType<typeof prisma.formTemplate.upsert>>>();
   for (const tpl of INITIAL_FORM_TEMPLATES) {
+    const mergedSettings = {
+      ...tpl.settings,
+      ...(tpl.tags ? { tags: tpl.tags } : {}),
+      ...(tpl.implementationRecommendations
+        ? { implementationRecommendations: tpl.implementationRecommendations }
+        : {}),
+    };
     const record = await prisma.formTemplate.upsert({
       where: { slug: tpl.slug },
       update: {
@@ -300,7 +307,7 @@ async function main() {
         sortOrder: tpl.sortOrder,
         blocksJson: tpl.blocks as unknown as Prisma.InputJsonValue,
         themeJson: tpl.theme as unknown as Prisma.InputJsonValue,
-        settingsJson: tpl.settings as unknown as Prisma.InputJsonValue,
+        settingsJson: mergedSettings as unknown as Prisma.InputJsonValue,
       },
       create: {
         slug: tpl.slug,
@@ -311,7 +318,7 @@ async function main() {
         sortOrder: tpl.sortOrder,
         blocksJson: tpl.blocks as unknown as Prisma.InputJsonValue,
         themeJson: tpl.theme as unknown as Prisma.InputJsonValue,
-        settingsJson: tpl.settings as unknown as Prisma.InputJsonValue,
+        settingsJson: mergedSettings as unknown as Prisma.InputJsonValue,
         isActive: true,
       },
     });

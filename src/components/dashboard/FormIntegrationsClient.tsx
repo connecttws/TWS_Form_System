@@ -1,8 +1,9 @@
 "use client";
 
-import { Plus, Trash2, Webhook } from "lucide-react";
+import { Loader2, Plus, Trash2, Webhook } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/ToastProvider";
 
 export interface CustomerIntegrationRow {
   id: string;
@@ -21,12 +22,14 @@ export function FormIntegrationsClient({
   forms: Array<{ id: string; title: string }>;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [items, setItems] = useState<CustomerIntegrationRow[]>(initialIntegrations);
   const [name, setName] = useState("");
   const [type, setType] = useState<"WEBHOOK" | "EMAIL_NOTIFY" | "TWS_WHATSAPP_CONNECT">("WEBHOOK");
   const [formId, setFormId] = useState("");
   const [endpointOrEmail, setEndpointOrEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function reload() {
@@ -59,11 +62,14 @@ export function FormIntegrationsClient({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to add integration.");
+        const msg = data.error ?? "Failed to add integration.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setName("");
       setEndpointOrEmail("");
+      toast.success("Integration added.");
       await reload();
       router.refresh();
     } finally {
@@ -72,11 +78,17 @@ export function FormIntegrationsClient({
   }
 
   async function handleDelete(id: string) {
-    await fetch(`/api/dashboard/integrations?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    await reload();
-    router.refresh();
+    setDeletingId(id);
+    try {
+      await fetch(`/api/dashboard/integrations?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      toast.success("Integration removed.");
+      await reload();
+      router.refresh();
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -140,9 +152,9 @@ export function FormIntegrationsClient({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 shadow-sm disabled:opacity-50"
           >
-            <Plus className="h-3.5 w-3.5" />
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
             {saving ? "Adding..." : "Add Integration"}
           </button>
         </div>
@@ -164,10 +176,15 @@ export function FormIntegrationsClient({
                 </div>
                 <button
                   type="button"
+                  disabled={deletingId === item.id}
                   onClick={() => void handleDelete(item.id)}
-                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-red-600"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-red-600 disabled:opacity-50"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  {deletingId === item.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
                 </button>
               </div>
             ))}

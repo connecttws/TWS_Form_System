@@ -91,6 +91,10 @@ export default async function PublicFormPage(context: {
     notifyOwnerOnSubmit: true,
     notificationEmail: null,
     isAcceptingResponses: true,
+    showConsentCheckbox: false,
+    consentText: "I agree to the Privacy Policy and consent to having my submitted data processed.",
+    privacyPolicyUrl: null,
+    showReportAbuse: true,
   };
 
   const theme: FormThemeConfig = {
@@ -135,6 +139,8 @@ export default async function PublicFormPage(context: {
         ? `Powered by ${agencyBrandName}`
         : "Powered by TWS Forms";
 
+  const showTwsLogoFooter = agency?.whitelabelMode !== "FULL";
+
   return (
     <PublicFormRunner
       formId={form.id}
@@ -145,6 +151,7 @@ export default async function PublicFormPage(context: {
       settings={settings}
       blocks={form.blocks as unknown as PublicFormBlock[]}
       footerBrandText={footerBrandText}
+      showTwsLogoFooter={showTwsLogoFooter}
     />
   );
 }

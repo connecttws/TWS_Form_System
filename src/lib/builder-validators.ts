@@ -97,6 +97,10 @@ export const builderSettingsSchema = z.object({
   notificationEmail: z.string().email().or(z.literal("")).nullable().optional(),
   isAcceptingResponses: z.boolean().default(true),
   closedMessage: z.string().max(300).optional(),
+  showConsentCheckbox: z.boolean().default(false),
+  consentText: z.string().trim().max(300).optional(),
+  privacyPolicyUrl: optionalSafeHttpUrlSchema,
+  showReportAbuse: z.boolean().default(true),
 });
 
 export const saveFormBuilderSchema = z.object({

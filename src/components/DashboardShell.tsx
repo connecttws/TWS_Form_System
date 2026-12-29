@@ -1,8 +1,7 @@
 import { Building2, ExternalLink, FileText, ShieldCheck, UserCheck } from "lucide-react";
+import { DashboardShellLayout } from "@/components/DashboardShellLayout";
 import { ImpersonationBanner } from "@/components/ImpersonationBanner";
-import { SidebarNav } from "@/components/SidebarNav";
-import { SignOutButton } from "@/components/SignOutButton";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { TwsLogo } from "@/components/TwsLogo";
 import { prisma } from "@/lib/db";
 import type { ResolvedTenantContext, SessionPayload } from "@/types/tenant";
 
@@ -31,7 +30,10 @@ function getRoleBadge(role: SessionPayload["role"]) {
   return { label: "Individual Workspace", Icon: UserCheck };
 }
 
-function formatAccountTypeLabel(rawAccountType: string | null | undefined, role: SessionPayload["role"]): string {
+function formatAccountTypeLabel(
+  rawAccountType: string | null | undefined,
+  role: SessionPayload["role"]
+): string {
   if (role === "SUPER_ADMIN") return "SUPERMAN CONSOLE";
   const acct = String(rawAccountType || "").trim().toLowerCase();
   switch (acct) {
@@ -174,105 +176,85 @@ export async function DashboardShell({
   const showPoweredBy =
     brandCtx.whitelabelMode !== "FULL" &&
     (tenant.scopeType === "PLATFORM" || brandCtx.whitelabelMode === "POWERED_BY_TWS");
+  const useTwsDefaultLogo =
+    !brandCtx.logoUrl && (brandCtx.whitelabelMode !== "FULL" || session.role === "SUPER_ADMIN");
 
-  return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {session.impersonatedBy ? (
-        <ImpersonationBanner actingAsEmail={session.email} actingAsRole={session.role} />
-      ) : null}
-
-      <div className="flex-1 flex">
-        <aside className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between">
-          <div>
-            <div className="px-5 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
-              <div
-                className="h-9 w-9 rounded-lg flex items-center justify-center text-white font-bold overflow-hidden shrink-0"
-                style={{ backgroundColor: brandCtx.primaryColor || "var(--brand-primary)" }}
-              >
-                {brandCtx.logoUrl ? (
-                  <img
-                    src={brandCtx.logoUrl}
-                    alt={brandCtx.brandName}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <FileText className="h-5 w-5" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                  {brandCtx.brandName}
-                </p>
-                <p
-                  className="text-[10px] font-bold tracking-wider uppercase truncate"
-                  style={{ color: brandCtx.primaryColor || "var(--brand-primary)" }}
-                >
-                  {brandCtx.accountTypeLabel}
-                </p>
-              </div>
-            </div>
-
-            <SidebarNav items={navItems} />
-          </div>
-
-          <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-            {process.env.NEXT_PUBLIC_AGENCY_PORTAL_URL && (showPoweredBy || session.role === "SUPER_ADMIN") ? (
-              <a
-                href={process.env.NEXT_PUBLIC_AGENCY_PORTAL_URL}
-                className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
-              >
-                <span>TWS Agency Portal</span>
-                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-              </a>
-            ) : null}
-            <div className="rounded-lg bg-slate-50 dark:bg-slate-800/80 p-3 border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                <RoleIcon className="h-3.5 w-3.5" />
-                <span>{roleLabel}</span>
-              </div>
-              <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {session.name}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{session.email}</p>
-            </div>
-            {showPoweredBy ? (
-              <p className="text-[11px] text-center text-slate-400 dark:text-slate-500">
-                Powered by TWS Forms
-              </p>
-            ) : null}
-          </div>
-        </aside>
-
-        <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 flex items-center justify-between">
-            <div>
-              <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                {portalTitle}
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{portalSubtitle}</p>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <span
-                className="hidden sm:inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border dark:border-slate-700"
-                style={{
-                  color: brandCtx.primaryColor || "var(--brand-primary)",
-                  borderColor: "rgba(148, 163, 184, 0.35)",
-                  backgroundColor: "rgba(79, 70, 229, 0.06)",
-                }}
-              >
-                {brandCtx.accountTypeLabel}
-              </span>
-              <span className="hidden md:inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
-                Host: {tenant.resolvedHost}
-              </span>
-              <ThemeToggle />
-              <SignOutButton />
-            </div>
-          </header>
-
-          <main className="flex-1 p-6 max-w-7xl w-full mx-auto tws-dark-surface">{children}</main>
+  const brandHeader = (
+    <div className="px-4 py-4 border-b border-slate-200/90 dark:border-slate-800 flex items-center gap-3">
+      {brandCtx.logoUrl ? (
+        <TwsLogo logoUrl={brandCtx.logoUrl} brandName={brandCtx.brandName} size="sm" />
+      ) : useTwsDefaultLogo ? (
+        <TwsLogo brandName={brandCtx.brandName} size="sm" />
+      ) : (
+        <div
+          className="h-9 w-9 rounded-xl flex items-center justify-center text-white font-bold overflow-hidden shrink-0 shadow-sm"
+          style={{ backgroundColor: brandCtx.primaryColor || "var(--brand-primary)" }}
+        >
+          <FileText className="h-5 w-5" />
         </div>
+      )}
+      <div className="min-w-0">
+        <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+          {brandCtx.brandName}
+        </p>
+        <p
+          className="text-[10px] font-bold tracking-wider uppercase truncate"
+          style={{ color: brandCtx.primaryColor || "var(--brand-primary)" }}
+        >
+          {brandCtx.accountTypeLabel}
+        </p>
       </div>
     </div>
+  );
+
+  const sidebarFooter = (
+    <div className="p-4 border-t border-slate-200/90 dark:border-slate-800 space-y-3">
+      {process.env.NEXT_PUBLIC_AGENCY_PORTAL_URL &&
+      (showPoweredBy || session.role === "SUPER_ADMIN") ? (
+        <a
+          href={process.env.NEXT_PUBLIC_AGENCY_PORTAL_URL}
+          className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-2xs transition"
+        >
+          <span>TWS Agency Portal</span>
+          <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+        </a>
+      ) : null}
+      <div className="rounded-xl bg-slate-50/90 dark:bg-slate-800/80 p-3 border border-slate-200/80 dark:border-slate-700 shadow-2xs">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <RoleIcon className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+          <span>{roleLabel}</span>
+        </div>
+        <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+          {session.name}
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{session.email}</p>
+      </div>
+      {showPoweredBy ? (
+        <div className="flex items-center justify-center gap-2 pt-0.5">
+          <span className="text-[11px] text-slate-400 dark:text-slate-500">Powered by</span>
+          <TwsLogo size="sm" className="h-5 px-1.5 py-0.5 rounded-md" />
+        </div>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <DashboardShellLayout
+      portalTitle={portalTitle}
+      portalSubtitle={portalSubtitle}
+      navItems={navItems}
+      accountTypeLabel={brandCtx.accountTypeLabel}
+      primaryColor={brandCtx.primaryColor}
+      resolvedHost={tenant.resolvedHost}
+      brandHeader={brandHeader}
+      sidebarFooter={sidebarFooter}
+      impersonationBanner={
+        session.impersonatedBy ? (
+          <ImpersonationBanner actingAsEmail={session.email} actingAsRole={session.role} />
+        ) : undefined
+      }
+    >
+      {children}
+    </DashboardShellLayout>
   );
 }

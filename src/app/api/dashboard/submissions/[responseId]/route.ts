@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError, requireApiSession } from "@/lib/api-auth";
 import { recordAuditLog } from "@/lib/audit";
+import { ensureFormCrmIntegrationSchema } from "@/lib/crm-tokens";
 import { prisma } from "@/lib/db";
 import { assertCanAccessFormResponse, ROLE_GROUPS } from "@/lib/tenant-scope";
 
@@ -10,6 +11,7 @@ export async function DELETE(
 ) {
   try {
     const session = await requireApiSession(ROLE_GROUPS.CUSTOMER);
+    await ensureFormCrmIntegrationSchema();
     const { responseId } = await context.params;
 
     const existing = await prisma.formResponse.findUnique({

@@ -1,8 +1,9 @@
 "use client";
 
-import { Eye, Plus } from "lucide-react";
+import { Eye, Loader2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/ToastProvider";
 import { formatMoney } from "@/lib/format";
 
 export interface AgencyCustomerRow {
@@ -37,6 +38,7 @@ export function AgencyCustomersManager({
   agencyPlans: AgencyPlanOption[];
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [customers, setCustomers] = useState<AgencyCustomerRow[]>(initialCustomers);
   const [showCreate, setShowCreate] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +79,9 @@ export function AgencyCustomersManager({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to onboard customer.");
+        const msg = data.error ?? "Failed to onboard customer.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setName("");
@@ -85,6 +89,7 @@ export function AgencyCustomersManager({
       setOwnerName("");
       setOwnerEmail("");
       setShowCreate(false);
+      toast.success("Customer workspace created.");
       await reloadCustomers();
       router.refresh();
     } finally {
@@ -240,8 +245,9 @@ export function AgencyCustomersManager({
             <button
               type="submit"
               disabled={creating}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 shadow-sm disabled:opacity-50"
             >
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {creating ? "Creating..." : "Create Customer"}
             </button>
           </div>
@@ -308,9 +314,9 @@ export function AgencyCustomersManager({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleImpersonate(acc.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
                       >
-                        <Eye className="h-3.5 w-3.5" />
+                        {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
                         Open Workspace
                       </button>
                       <button

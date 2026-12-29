@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, FileCheck2, Star, UploadCloud } from "lucide-react";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2, FileCheck2, Loader2, Star, UploadCloud } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SegmentedChunkProgress } from "@/components/public/SegmentedChunkProgress";
+import { TwsLogo } from "@/components/TwsLogo";
 import {
   buildSegmentedStates,
   isInputQuestionBlock,
@@ -39,6 +41,7 @@ interface PublicFormRunnerProps {
   settings: FormSettingsConfig;
   blocks: PublicFormBlock[];
   footerBrandText: string | null;
+  showTwsLogoFooter?: boolean;
 }
 
 export function PublicFormRunner({
@@ -50,6 +53,7 @@ export function PublicFormRunner({
   settings,
   blocks,
   footerBrandText,
+  showTwsLogoFooter = false,
 }: PublicFormRunnerProps) {
   const initialDefaults = useMemo(() => {
     const map: Record<string, unknown> = {};
@@ -68,16 +72,94 @@ export function PublicFormRunner({
   const [cardIdx, setCardIdx] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [externalLeadId, setExternalLeadId] = useState<string | null>(null);
+  const [respondentEmailHint, setRespondentEmailHint] = useState<string | null>(null);
+  const [respondentPhoneHint, setRespondentPhoneHint] = useState<string | null>(null);
+  const [respondentNameHint, setRespondentNameHint] = useState<string | null>(null);
   const [doneState, setDoneState] = useState<{
     thankYouTitle: string;
     thankYouMessage: string;
     totalScore: number | null;
   } | null>(null);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    function applyContextParams(sp: URLSearchParams) {
+      const lid = sp.get("lead_id") || sp.get("leadId") || sp.get("crm_lead_id");
+      const qEmail = sp.get("email") || sp.get("respondent_email");
+      const qPhone =
+        sp.get("phone") || sp.get("whatsapp") || sp.get("mobile") || sp.get("respondent_phone");
+      const qName = sp.get("name") || sp.get("full_name") || sp.get("respondent_name");
+
+      if (lid?.trim()) setExternalLeadId((prev) => prev ?? lid.trim().slice(0, 128));
+      if (qEmail?.trim()) setRespondentEmailHint((prev) => prev ?? qEmail.trim().slice(0, 320));
+      if (qPhone?.trim()) setRespondentPhoneHint((prev) => prev ?? qPhone.trim().slice(0, 64));
+      if (qName?.trim()) setRespondentNameHint((prev) => prev ?? qName.trim().slice(0, 160));
+
+      if (qEmail?.trim() || qPhone?.trim() || qName?.trim()) {
+        setAnswers((prev) => {
+          const next = { ...prev };
+          for (const b of blocks) {
+            if (b.type === "EMAIL" && qEmail?.trim() && !next[b.id]) next[b.id] = qEmail.trim();
+            if (b.type === "PHONE" && qPhone?.trim() && !next[b.id]) next[b.id] = qPhone.trim();
+            if (
+              b.type === "SHORT_TEXT" &&
+              qName?.trim() &&
+              !next[b.id] &&
+              /name/i.test(b.label)
+            ) {
+              next[b.id] = qName.trim();
+            }
+          }
+          return next;
+        });
+      }
+    }
+
+    applyContextParams(new URLSearchParams(window.location.search));
+
+    if (document.referrer) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.search) applyContextParams(refUrl.searchParams);
+      } catch {
+        // Ignore invalid referrer URL
+      }
+    }
+
+    function handleMessage(event: MessageEvent) {
+      const payload = event.data;
+      if (!payload || typeof payload !== "object") return;
+      const msg = payload as Record<string, unknown>;
+      if (msg.type !== "TWS_FORM_CONTEXT") return;
+      const sp = new URLSearchParams();
+      if (typeof msg.leadId === "string") sp.set("leadId", msg.leadId);
+      if (typeof msg.lead_id === "string") sp.set("lead_id", msg.lead_id);
+      if (typeof msg.email === "string") sp.set("email", msg.email);
+      if (typeof msg.phone === "string") sp.set("phone", msg.phone);
+      if (typeof msg.whatsapp === "string") sp.set("whatsapp", msg.whatsapp);
+      if (typeof msg.name === "string") sp.set("name", msg.name);
+      applyContextParams(sp);
+    }
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [blocks]);
+
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isCardMode = (settings.layoutMode ?? "one_by_one") === "one_by_one";
   const autoAdvance = settings.autoAdvance !== false;
+  const requireConsent = Boolean(settings.showConsentCheckbox);
+  const showReportAbuse = settings.showReportAbuse !== false;
+  const consentPrivacyHref =
+    settings.privacyPolicyUrl &&
+    (settings.privacyPolicyUrl.startsWith("https://") ||
+      settings.privacyPolicyUrl.startsWith("http://"))
+      ? settings.privacyPolicyUrl
+      : "/privacy";
 
   const questionBlocks = useMemo(
     () => blocks.filter((b) => isInputQuestionBlock(b.type)),
@@ -171,13 +253,24 @@ export function PublicFormRunner({
 
   async function submitFormAnswers(finalAnswers: Record<string, unknown>) {
     if (submitting) return;
+    if (requireConsent && !consentAccepted) {
+      setGlobalError("Please agree to the privacy and data processing notice before submitting.");
+      return;
+    }
     setSubmitting(true);
     setGlobalError(null);
     try {
       const res = await fetch(`/api/public/forms/${accountSlug}/${formSlug}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: finalAnswers }),
+        body: JSON.stringify({
+          answers: finalAnswers,
+          ...(requireConsent ? { consentAccepted: true } : {}),
+          ...(externalLeadId ? { externalLeadId } : {}),
+          ...(respondentEmailHint ? { respondentEmail: respondentEmailHint } : {}),
+          ...(respondentPhoneHint ? { respondentPhone: respondentPhoneHint } : {}),
+          ...(respondentNameHint ? { respondentName: respondentNameHint } : {}),
+        }),
       });
 
       const data = (await res.json()) as {
@@ -264,6 +357,9 @@ export function PublicFormRunner({
     clearError(block.id);
 
     if (isCardMode && autoAdvance && shouldAutoAdvance) {
+      if (isLastCard && requireConsent && !consentAccepted) {
+        return;
+      }
       if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
       advanceTimerRef.current = setTimeout(() => {
         advanceOrAutoSubmitCard(nextAnswers, block);
@@ -338,6 +434,11 @@ export function PublicFormRunner({
 
     if (!isLastPage) {
       setPageIdx((p) => Math.min(pages.length - 1, p + 1));
+      return;
+    }
+
+    if (requireConsent && !consentAccepted) {
+      setGlobalError("Please agree to the privacy and data processing notice before submitting.");
       return;
     }
 
@@ -493,7 +594,10 @@ export function PublicFormRunner({
               }
             />
             {uploadingId === block.id ? (
-              <span>Uploading file...</span>
+              <span className="inline-flex items-center gap-2 font-medium text-indigo-600">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Uploading file...
+              </span>
             ) : val && typeof val === "object" ? (
               <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                 <FileCheck2 className="h-4 w-4" />
@@ -540,12 +644,16 @@ export function PublicFormRunner({
 
   return (
     <div
-      className={`min-h-screen py-10 px-4 flex flex-col items-center justify-between ${fontClass}`}
+      className={`min-h-screen py-10 px-4 flex flex-col items-center justify-between relative overflow-hidden ${fontClass}`}
       style={{ backgroundColor: theme.backgroundColor, color: theme.textColor }}
     >
-      <div className="w-full max-w-xl my-auto">
+      <div
+        className="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 h-80 w-[34rem] rounded-full opacity-15 blur-3xl"
+        style={{ backgroundColor: theme.primaryColor }}
+      />
+      <div className="w-full max-w-xl my-auto relative z-10">
         <div
-          className={`${radiusClass} border border-slate-200/80 shadow-sm overflow-hidden`}
+          className={`${radiusClass} border border-slate-200/80 shadow-[0_22px_54px_-16px_rgba(15,23,42,0.16)] overflow-hidden transition-all`}
           style={{ backgroundColor: theme.cardColor }}
         >
           {theme.coverImageUrl ? (
@@ -606,6 +714,34 @@ export function PublicFormRunner({
                 {/* Single Question Card */}
                 <div className="py-2">{renderBlockInput(currentCardBlock, true)}</div>
 
+                {isLastCard && requireConsent ? (
+                  <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentAccepted}
+                      onChange={(e) => {
+                        setConsentAccepted(e.target.checked);
+                        setGlobalError(null);
+                      }}
+                      className="mt-0.5 rounded border-slate-300"
+                    />
+                    <span>
+                      {settings.consentText ||
+                        "I agree to the Privacy Policy and consent to having my submitted data processed."}{" "}
+                      <a
+                        href={consentPrivacyHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline font-semibold"
+                        style={{ color: theme.primaryColor }}
+                      >
+                        Privacy Policy
+                      </a>
+                      <span className="text-red-500 ml-1">*</span>
+                    </span>
+                  </label>
+                ) : null}
+
                 {/* Minimal Step Navigation (No heavy Submit button when autoAdvance is active) */}
                 <div className="flex items-center justify-between pt-2">
                   {safeCardIdx > 0 ? (
@@ -622,8 +758,13 @@ export function PublicFormRunner({
                   )}
 
                   {submitting ? (
-                    <span className="text-xs font-semibold opacity-75">Saving...</span>
-                  ) : !autoAdvance || !isInstantAdvanceBlock(currentCardBlock.type) ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-80">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Saving...
+                    </span>
+                  ) : !autoAdvance ||
+                    !isInstantAdvanceBlock(currentCardBlock.type) ||
+                    (isLastCard && requireConsent) ? (
                     <button
                       type="button"
                       disabled={uploadingId !== null}
@@ -707,6 +848,34 @@ export function PublicFormRunner({
                   return renderBlockInput(block, false);
                 })}
 
+                {isLastPage && requireConsent ? (
+                  <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={consentAccepted}
+                      onChange={(e) => {
+                        setConsentAccepted(e.target.checked);
+                        setGlobalError(null);
+                      }}
+                      className="mt-0.5 rounded border-slate-300"
+                    />
+                    <span>
+                      {settings.consentText ||
+                        "I agree to the Privacy Policy and consent to having my submitted data processed."}{" "}
+                      <a
+                        href={consentPrivacyHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline font-semibold"
+                        style={{ color: theme.primaryColor }}
+                      >
+                        Privacy Policy
+                      </a>
+                      <span className="text-red-500 ml-1">*</span>
+                    </span>
+                  </label>
+                ) : null}
+
                 <div className="flex items-center justify-between pt-3">
                   {safePageIdx > 0 ? (
                     <button
@@ -723,9 +892,10 @@ export function PublicFormRunner({
                   <button
                     type="submit"
                     disabled={submitting || uploadingId !== null}
-                    className="rounded-lg px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold text-white shadow-md hover:shadow-lg transition-all hover:opacity-95 disabled:opacity-60"
                     style={{ backgroundColor: theme.primaryColor }}
                   >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     {submitting
                       ? "Submitting..."
                       : isLastPage
@@ -739,9 +909,37 @@ export function PublicFormRunner({
         </div>
       </div>
 
-      {footerBrandText ? (
-        <footer className="mt-8 text-center text-xs opacity-50">{footerBrandText}</footer>
-      ) : null}
+      <footer className="mt-8 relative z-10 flex flex-col items-center justify-center gap-2 text-center text-xs opacity-70">
+        {footerBrandText ? (
+          <div className="flex items-center justify-center gap-2">
+            <span>{footerBrandText}</span>
+            {showTwsLogoFooter ? (
+              <TwsLogo size="sm" className="h-5 px-1.5 py-0.5 rounded-md" />
+            ) : null}
+          </div>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]">
+          <Link href={consentPrivacyHref} target="_blank" className="hover:underline">
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">&bull;</span>
+          <Link href="/terms" target="_blank" className="hover:underline">
+            Terms
+          </Link>
+          {showReportAbuse ? (
+            <>
+              <span aria-hidden="true">&bull;</span>
+              <Link
+                href={`/report-abuse?account=${encodeURIComponent(accountSlug)}&form=${encodeURIComponent(formSlug)}`}
+                target="_blank"
+                className="hover:underline"
+              >
+                Report Abuse
+              </Link>
+            </>
+          ) : null}
+        </div>
+      </footer>
     </div>
   );
 }

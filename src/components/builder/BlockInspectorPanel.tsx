@@ -565,6 +565,74 @@ export function BlockInspectorPanel({
                 className="rounded border-slate-300"
               />
             </label>
+
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Privacy &amp; Compliance
+              </p>
+
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 cursor-pointer">
+                <span>Require consent checkbox</span>
+                <input
+                  type="checkbox"
+                  checked={settings.showConsentCheckbox ?? false}
+                  onChange={(e) =>
+                    onChangeSettings({
+                      ...settings,
+                      showConsentCheckbox: e.target.checked,
+                    })
+                  }
+                  className="rounded border-slate-300"
+                />
+              </label>
+
+              {settings.showConsentCheckbox ? (
+                <>
+                  <div>
+                    <label className="block font-medium text-slate-700">Consent Notice Text</label>
+                    <textarea
+                      rows={2}
+                      value={
+                        settings.consentText ??
+                        "I agree to the Privacy Policy and consent to having my submitted data processed."
+                      }
+                      onChange={(e) =>
+                        onChangeSettings({ ...settings, consentText: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-medium text-slate-700">
+                      Privacy Policy URL (optional)
+                    </label>
+                    <input
+                      value={settings.privacyPolicyUrl ?? ""}
+                      onChange={(e) =>
+                        onChangeSettings({
+                          ...settings,
+                          privacyPolicyUrl: e.target.value || null,
+                        })
+                      }
+                      placeholder="https://yourdomain.com/privacy (or leave blank for /privacy)"
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5"
+                    />
+                  </div>
+                </>
+              ) : null}
+
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 font-medium text-slate-700 cursor-pointer">
+                <span>Show &ldquo;Report Abuse&rdquo; link</span>
+                <input
+                  type="checkbox"
+                  checked={settings.showReportAbuse ?? true}
+                  onChange={(e) =>
+                    onChangeSettings({ ...settings, showReportAbuse: e.target.checked })
+                  }
+                  className="rounded border-slate-300"
+                />
+              </label>
+            </div>
           </div>
         ) : null}
       </div>

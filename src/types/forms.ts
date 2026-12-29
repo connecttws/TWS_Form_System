@@ -66,6 +66,12 @@ export interface FormSettingsConfig {
   notificationEmail?: string | null;
   isAcceptingResponses: boolean;
   closedMessage?: string;
+  showConsentCheckbox?: boolean;
+  consentText?: string;
+  privacyPolicyUrl?: string | null;
+  showReportAbuse?: boolean;
+  tags?: string[];
+  implementationRecommendations?: string[];
 }
 
 export interface FormPlanLimits {

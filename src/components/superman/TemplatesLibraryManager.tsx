@@ -397,19 +397,21 @@ export function TemplatesLibraryManager({ initialTemplates }: TemplatesLibraryMa
       </div>
 
       {previewTemplate ? (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase text-indigo-600">
+                <p className="text-xs font-semibold uppercase text-indigo-600 dark:text-indigo-400">
                   {previewTemplate.category}
                 </p>
-                <h3 className="text-lg font-bold text-slate-900">{previewTemplate.title}</h3>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {previewTemplate.title}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewTemplate(null)}
-                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Close
               </button>
@@ -418,14 +420,16 @@ export function TemplatesLibraryManager({ initialTemplates }: TemplatesLibraryMa
               {previewTemplate.blocksJson.map((block, index) => (
                 <div
                   key={`${block.label}-${index}`}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between gap-3"
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 flex items-center justify-between gap-3"
                 >
                   <div>
-                    <p className="text-xs font-semibold text-slate-900">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                       {block.label}
                       {block.required ? <span className="text-red-500 ml-1">*</span> : null}
                     </p>
-                    <p className="text-[11px] font-mono text-slate-500">{block.type}</p>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      {block.type}
+                    </p>
                   </div>
                   <span className="text-[11px] text-slate-400">#{index + 1}</span>
                 </div>
