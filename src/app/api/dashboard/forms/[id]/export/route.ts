@@ -1,8 +1,12 @@
-import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError, requireApiSession } from "@/lib/api-auth";
 import { buildSubmissionsCsv } from "@/lib/csv-export";
+import { ensureFormCrmIntegrationSchema } from "@/lib/crm-tokens";
 import { prisma } from "@/lib/db";
+import {
+  buildSubmissionsWhereFilter,
+  extractSubmissionMetadata,
+} from "@/lib/submissions-query";
 import { assertCanAccessForm, ROLE_GROUPS } from "@/lib/tenant-scope";
 
 const NON_INPUT_TYPES = new Set(["HEADING", "PARAGRAPH", "MEDIA", "DIVIDER", "PAGE_BREAK"]);
@@ -13,6 +17,7 @@ export async function GET(
 ) {
   try {
     const session = await requireApiSession(ROLE_GROUPS.CUSTOMER);
+    await ensureFormCrmIntegrationSchema();
     const { id } = await context.params;
 
     const form = await prisma.form.findUnique({
@@ -31,33 +36,13 @@ export async function GET(
     const fromDate = request.nextUrl.searchParams.get("from")?.trim() || undefined;
     const toDate = request.nextUrl.searchParams.get("to")?.trim() || undefined;
 
-    const submittedAtFilter: Prisma.DateTimeFilter = {};
-    if (fromDate) {
-      const parsedFrom = new Date(`${fromDate}T00:00:00.000Z`);
-      if (!Number.isNaN(parsedFrom.getTime())) submittedAtFilter.gte = parsedFrom;
-    }
-    if (toDate) {
-      const parsedTo = new Date(`${toDate}T23:59:59.999Z`);
-      if (!Number.isNaN(parsedTo.getTime())) submittedAtFilter.lte = parsedTo;
-    }
-
     const responses = await prisma.formResponse.findMany({
-      where: {
-        formId: form.id,
-        ...(Object.keys(submittedAtFilter).length > 0 ? { submittedAt: submittedAtFilter } : {}),
-        ...(query
-          ? {
-              OR: [
-                { respondentEmail: { contains: query, mode: "insensitive" } },
-                {
-                  answers: {
-                    some: { valueText: { contains: query, mode: "insensitive" } },
-                  },
-                },
-              ],
-            }
-          : {}),
-      },
+      where: buildSubmissionsWhereFilter({
+        baseWhere: { formId: form.id },
+        query,
+        fromDate,
+        toDate,
+      }),
       include: {
         answers: { orderBy: { createdAt: "asc" } },
       },
@@ -68,19 +53,28 @@ export async function GET(
     const headers = [
       "Response ID",
       "Submitted At (UTC)",
+      "Full Name",
       "Respondent Email",
+      "Phone / WhatsApp",
+      "CRM Lead ID",
+      "Revision",
       "Score",
       ...inputBlocks.map((b) => b.label),
     ];
 
     const rows = responses.map((resp) => {
+      const meta = extractSubmissionMetadata(resp.metadataJson);
       const byBlockId = new Map(
         resp.answers.filter((a) => a.blockId).map((a) => [a.blockId!, a])
       );
       return [
         resp.id,
         resp.submittedAt.toISOString(),
+        meta.respondentName ?? "",
         resp.respondentEmail ?? "",
+        resp.respondentPhone ?? "",
+        resp.externalLeadId ?? "",
+        `v${meta.revisionCount}`,
         resp.totalScore ?? "",
         ...inputBlocks.map((b) => {
           const ans = byBlockId.get(b.id);

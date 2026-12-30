@@ -1,5 +1,6 @@
 import { DashboardShell } from "@/components/DashboardShell";
 import { requirePageSession } from "@/lib/auth";
+import { ensureFormCrmIntegrationSchema } from "@/lib/crm-tokens";
 import { prisma } from "@/lib/db";
 import { AGENCY_NAV_ITEMS } from "@/lib/nav-items";
 import { getRequestTenant } from "@/lib/request-tenant";
@@ -9,6 +10,7 @@ export default async function AgencySubmissionsPage() {
   const session = await requirePageSession(["AGENCY_ADMIN", "AGENCY_STAFF"]);
   const tenant = await getRequestTenant();
   const scopeWhere = buildFormScopeFilter(session);
+  await ensureFormCrmIntegrationSchema();
 
   const responses = await prisma.formResponse.findMany({
     where: scopeWhere,

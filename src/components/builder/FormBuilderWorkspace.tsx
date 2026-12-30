@@ -9,6 +9,8 @@ import {
   Globe,
   GripVertical,
   Inbox,
+  Link2,
+  Loader2,
   Monitor,
   Plus,
   Save,
@@ -16,12 +18,14 @@ import {
   Smartphone,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { BlockInspectorPanel } from "@/components/builder/BlockInspectorPanel";
 import { FormPreviewRenderer } from "@/components/builder/FormPreviewRenderer";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { ConnectCrmModal } from "@/components/dashboard/ConnectCrmModal";
+import { PendingLink } from "@/components/ui/NavigationProgress";
+import { useToast } from "@/components/ui/ToastProvider";
 import {
   BLOCK_CATALOG,
   createDefaultBuilderBlock,
@@ -43,6 +47,7 @@ export interface BuilderInitialForm {
 
 export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInitialForm }) {
   const router = useRouter();
+  const toast = useToast();
   const [title, setTitle] = useState(initialForm.title);
   const [slug, setSlug] = useState(initialForm.slug);
   const [status, setStatus] = useState<"DRAFT" | "PUBLISHED" | "ARCHIVED">(initialForm.status);
@@ -59,6 +64,7 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showCrmModal, setShowCrmModal] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
@@ -202,7 +208,9 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
       };
 
       if (!res.ok || !data.form) {
-        setError(data.error ?? "Failed to save form.");
+        const msg = data.error ?? "Failed to save form.";
+        setError(msg);
+        toast.error(msg);
         return false;
       }
 
@@ -227,6 +235,7 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
       );
       setDirty(false);
       setSavedAt(new Date().toLocaleTimeString());
+      toast.success(nextStatus === "PUBLISHED" ? "Form published and live!" : "Form changes saved.");
       router.refresh();
       return true;
     } finally {
@@ -256,15 +265,15 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
   return (
     <div className="h-screen flex flex-col bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-hidden">
       {/* Top Toolbar */}
-      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 flex items-center justify-between gap-4">
+      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 flex items-center justify-between gap-4 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.08)] dark:shadow-[0_1px_14px_-4px_rgba(0,0,0,0.5)] z-20">
         <div className="flex items-center gap-3 min-w-0">
-          <Link
+          <PendingLink
             href="/dashboard/forms"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Forms
-          </Link>
+            <span>Forms</span>
+          </PendingLink>
           <input
             value={title}
             onChange={(e) => {
@@ -330,21 +339,30 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
 
           <ThemeToggle className="p-1.5" />
 
-          <Link
+          <PendingLink
             href={`/dashboard/forms/${initialForm.id}/submissions`}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-2xs transition"
           >
             <Inbox className="h-3.5 w-3.5" />
-            Responses
-          </Link>
+            <span>Responses</span>
+          </PendingLink>
+
+          <button
+            type="button"
+            onClick={() => setShowCrmModal(true)}
+            className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 shadow-2xs transition"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            <span>Connect to CRM</span>
+          </button>
 
           <button
             type="button"
             disabled={saving}
             onClick={() => void saveForm()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-2xs transition disabled:opacity-50"
           >
-            <Save className="h-3.5 w-3.5" />
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
             {saving ? "Saving..." : "Save"}
           </button>
 
@@ -352,9 +370,9 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
             type="button"
             disabled={saving}
             onClick={() => void handlePublishAndShare()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm hover:shadow transition disabled:opacity-50"
           >
-            <Share2 className="h-3.5 w-3.5" />
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Share2 className="h-3.5 w-3.5" />}
             {status === "PUBLISHED" ? "Update & Share" : "Publish"}
           </button>
         </div>
@@ -428,7 +446,7 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
         >
           {mode === "edit" ? (
             <div className="max-w-2xl mx-auto space-y-3 pb-16">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden tws-elevated-card">
                 <div className="h-2 w-full" style={{ backgroundColor: theme.primaryColor }} />
                 <div className="p-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -512,10 +530,10 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
                       }
                     }}
                     onClick={() => setSelectedClientId(block.clientId)}
-                    className={`group rounded-xl border bg-white dark:bg-slate-900 p-4 shadow-xs transition cursor-pointer ${
+                    className={`group rounded-2xl border bg-white dark:bg-slate-900 p-4 transition-all cursor-pointer ${
                       isSelected
-                        ? "border-indigo-500 ring-2 ring-indigo-500/20"
-                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+                        ? "border-indigo-500 ring-2 ring-indigo-500/20 shadow-md shadow-indigo-500/10 dark:shadow-indigo-950/50"
+                        : "border-slate-200 dark:border-slate-800 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700"
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -723,8 +741,8 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
 
       {/* Share & Embed Modal */}
       {showShareModal ? (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
                 <Globe className="h-5 w-5 text-emerald-600" />
@@ -790,6 +808,13 @@ export function FormBuilderWorkspace({ initialForm }: { initialForm: BuilderInit
           </div>
         </div>
       ) : null}
+
+      <ConnectCrmModal
+        open={showCrmModal}
+        formId={initialForm.id}
+        formTitle={title}
+        onClose={() => setShowCrmModal(false)}
+      />
     </div>
   );
 }

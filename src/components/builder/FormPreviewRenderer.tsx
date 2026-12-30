@@ -246,14 +246,14 @@ export function FormPreviewRenderer({
     <div
       className={`mx-auto transition-all duration-200 ${fontClass} ${
         viewport === "mobile"
-          ? "w-[390px] border-8 border-slate-900 rounded-[2.25rem] shadow-xl overflow-hidden"
+          ? "w-[390px] border-8 border-slate-900 rounded-[2.25rem] shadow-2xl overflow-hidden"
           : "w-full max-w-2xl"
       }`}
       style={{ backgroundColor: theme.backgroundColor, color: theme.textColor }}
     >
       <div className="p-6 sm:p-8 min-h-[480px]">
         <div
-          className={`${radiusClass} border border-slate-200/80 shadow-sm overflow-hidden`}
+          className={`${radiusClass} border border-slate-200/80 shadow-[0_18px_45px_-16px_rgba(15,23,42,0.16)] overflow-hidden`}
           style={{ backgroundColor: theme.cardColor }}
         >
           {theme.coverImageUrl ? (
@@ -318,6 +318,16 @@ export function FormPreviewRenderer({
                 </div>
 
                 {renderPreviewInput(currentCardBlock)}
+
+                {isLastCard && settings.showConsentCheckbox ? (
+                  <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs text-slate-700">
+                    <input type="checkbox" className="mt-0.5 rounded border-slate-300" />
+                    <span>
+                      {settings.consentText ||
+                        "I agree to the Privacy Policy and consent to having my submitted data processed."}
+                    </span>
+                  </label>
+                ) : null}
 
                 <div className="flex items-center justify-between pt-2">
                   {safeCardIdx > 0 ? (
@@ -406,6 +416,16 @@ export function FormPreviewRenderer({
 
                   return renderPreviewInput(block);
                 })}
+
+                {isLastPage && settings.showConsentCheckbox ? (
+                  <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs text-slate-700">
+                    <input type="checkbox" className="mt-0.5 rounded border-slate-300" />
+                    <span>
+                      {settings.consentText ||
+                        "I agree to the Privacy Policy and consent to having my submitted data processed."}
+                    </span>
+                  </label>
+                ) : null}
 
                 <div className="flex items-center justify-between pt-3">
                   {safePageIdx > 0 ? (

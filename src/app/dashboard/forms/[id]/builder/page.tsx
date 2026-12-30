@@ -48,6 +48,10 @@ export default async function FormBuilderPage(context: {
     notifyOwnerOnSubmit: true,
     notificationEmail: null,
     isAcceptingResponses: true,
+    showConsentCheckbox: false,
+    consentText: "I agree to the Privacy Policy and consent to having my submitted data processed.",
+    privacyPolicyUrl: null,
+    showReportAbuse: true,
   };
 
   const initialForm: BuilderInitialForm = {

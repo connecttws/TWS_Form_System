@@ -7,10 +7,13 @@ import { requirePageSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { SUPERMAN_NAV_ITEMS } from "@/lib/nav-items";
 import { getRequestTenant } from "@/lib/request-tenant";
+import { ensureCatalogTemplatesSynced } from "@/lib/templates-sync";
 
 export default async function SuperManTemplatesPage() {
   const session = await requirePageSession(["SUPER_ADMIN"]);
   const tenant = await getRequestTenant();
+
+  await ensureCatalogTemplatesSynced();
 
   const templates = await prisma.formTemplate.findMany({
     include: { _count: { select: { forms: true } } },

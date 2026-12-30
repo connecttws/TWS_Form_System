@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
+import { Suspense, type CSSProperties } from "react";
+import { NavigationProgressProvider } from "@/components/ui/NavigationProgress";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 import { getRequestTenant } from "@/lib/request-tenant";
 import "./globals.css";
 
@@ -8,6 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `${tenant.branding.brandName} — No-Code Form Builder`,
     description: "Multi-tenant white-label SaaS form builder and response platform",
+    icons: tenant.branding.faviconUrl ? { icon: tenant.branding.faviconUrl } : undefined,
   };
 }
 
@@ -34,7 +37,11 @@ export default async function RootLayout({
         className="min-h-screen antialiased bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors"
         suppressHydrationWarning
       >
-        {children}
+        <ToastProvider>
+          <Suspense fallback={null}>
+            <NavigationProgressProvider>{children}</NavigationProgressProvider>
+          </Suspense>
+        </ToastProvider>
       </body>
     </html>
   );

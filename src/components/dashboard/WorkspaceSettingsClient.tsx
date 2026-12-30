@@ -1,8 +1,9 @@
 "use client";
 
-import { Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface WorkspaceSettingsProps {
   initialName: string;
@@ -18,6 +19,7 @@ export function WorkspaceSettingsClient({
   initialNotificationEmail,
 }: WorkspaceSettingsProps) {
   const router = useRouter();
+  const toast = useToast();
   const [name, setName] = useState(initialName);
   const [timezone, setTimezone] = useState(initialTimezone);
   const [notifyOnSubmission, setNotifyOnSubmission] = useState(initialNotifyOnSubmission);
@@ -44,10 +46,13 @@ export function WorkspaceSettingsClient({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to update settings.");
+        const msg = data.error ?? "Failed to update settings.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setFeedback("Workspace settings saved.");
+      toast.success("Workspace settings saved.");
       router.refresh();
     } finally {
       setSaving(false);
@@ -123,9 +128,9 @@ export function WorkspaceSettingsClient({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 shadow-sm disabled:opacity-50"
         >
-          <Save className="h-4 w-4" />
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           {saving ? "Saving..." : "Save Settings"}
         </button>
       </div>

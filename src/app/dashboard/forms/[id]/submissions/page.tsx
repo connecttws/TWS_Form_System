@@ -2,14 +2,12 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DashboardShell } from "@/components/DashboardShell";
-import {
-  SubmissionsConsoleClient,
-  type SubmissionRowItem,
-} from "@/components/dashboard/SubmissionsConsoleClient";
+import { SubmissionsConsoleClient } from "@/components/dashboard/SubmissionsConsoleClient";
 import { requirePageSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { CUSTOMER_NAV_ITEMS } from "@/lib/nav-items";
 import { getRequestTenant } from "@/lib/request-tenant";
+import { querySerializedSubmissions } from "@/lib/submissions-query";
 import { assertCanAccessForm } from "@/lib/tenant-scope";
 
 export default async function FormSubmissionsDetailPage(context: {
@@ -28,38 +26,10 @@ export default async function FormSubmissionsDetailPage(context: {
   }
   assertCanAccessForm(session, form);
 
-  const responses = await prisma.formResponse.findMany({
+  const serialized = await querySerializedSubmissions({
     where: { formId: form.id },
-    include: {
-      form: { select: { id: true, title: true, slug: true } },
-      answers: {
-        orderBy: { createdAt: "asc" },
-        select: {
-          id: true,
-          blockId: true,
-          blockLabelSnapshot: true,
-          blockTypeSnapshot: true,
-          valueText: true,
-          fileUrl: true,
-        },
-      },
-    },
-    orderBy: { submittedAt: "desc" },
     take: 100,
   });
-
-  const serialized: SubmissionRowItem[] = responses.map((r) => ({
-    id: r.id,
-    formId: r.formId,
-    respondentEmail: r.respondentEmail,
-    totalScore: r.totalScore,
-    submittedAt: r.submittedAt.toISOString(),
-    form: r.form,
-    answers: r.answers.map((a) => ({
-      ...a,
-      blockTypeSnapshot: String(a.blockTypeSnapshot),
-    })),
-  }));
 
   return (
     <DashboardShell

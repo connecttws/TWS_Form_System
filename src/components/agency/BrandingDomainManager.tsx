@@ -1,8 +1,9 @@
 "use client";
 
-import { CheckCircle2, Globe, Palette, Save } from "lucide-react";
+import { CheckCircle2, Globe, Loader2, Palette, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/ToastProvider";
 
 interface BrandingInitial {
   slug: string;
@@ -28,6 +29,7 @@ export function BrandingDomainManager({
   rootDomain: string;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const b = initialAgency.brandingJson ?? {};
 
   const [brandName, setBrandName] = useState(b.brandName ?? "");
@@ -67,10 +69,13 @@ export function BrandingDomainManager({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to update branding.");
+        const msg = data.error ?? "Failed to update branding.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setFeedback("Agency branding saved and host cache refreshed.");
+      toast.success("Agency branding saved.");
       router.refresh();
     } finally {
       setSavingBrand(false);
@@ -93,11 +98,14 @@ export function BrandingDomainManager({
         agency?: { domainVerified: boolean; customDomain: string | null };
       };
       if (!res.ok) {
-        setError(data.error ?? "Failed to save custom domain.");
+        const msg = data.error ?? "Failed to save custom domain.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
       setDomainVerified(Boolean(data.agency?.domainVerified));
       setFeedback("Custom domain updated. Point your CNAME to activate DNS verification.");
+      toast.success("Custom domain updated.");
       router.refresh();
     } finally {
       setSavingDomain(false);
@@ -216,9 +224,9 @@ export function BrandingDomainManager({
           <button
             type="submit"
             disabled={savingBrand}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 shadow-sm disabled:opacity-50"
           >
-            <Save className="h-4 w-4" />
+            {savingBrand ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {savingBrand ? "Saving..." : "Save Branding"}
           </button>
         </div>
@@ -264,8 +272,9 @@ export function BrandingDomainManager({
           <button
             type="submit"
             disabled={savingDomain}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 shadow-sm disabled:opacity-50"
           >
+            {savingDomain ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {savingDomain ? "Updating..." : "Save Domain"}
           </button>
         </div>
