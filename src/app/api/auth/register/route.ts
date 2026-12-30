@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { slugifyFormTitle } from "@/lib/form-cloning";
+import { LEGAL_DOCUMENT_VERSION, registerComplianceSchema } from "@/lib/legal";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { resolveTenantByHost } from "@/lib/tenant-resolver";
 import { getDashboardPathForRole } from "@/lib/tenant-scope";
-
-const registerSchema = z.object({
-  name: z.string().trim().min(2, "Full name is required").max(80),
-  workspaceName: z.string().trim().min(2, "Workspace or business name is required").max(100),
-  email: z.string().trim().email("Valid email is required"),
-  password: z.string().min(8, "Password must be at least 8 characters").max(100),
-});
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,7 +19,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const parsed = registerSchema.safeParse(body);
+    const parsed = registerComplianceSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message ?? "Invalid registration details." },
@@ -76,6 +69,8 @@ export async function POST(request: NextRequest) {
           orderBy: { priceMonthlyCents: "asc" },
         });
 
+    const acceptedAt = new Date().toISOString();
+
     const created = await prisma.$transaction(async (tx) => {
       const account = await tx.account.create({
         data: {
@@ -83,6 +78,11 @@ export async function POST(request: NextRequest) {
           name: parsed.data.workspaceName,
           slug: candidateSlug,
           ownerEmail: email,
+          notificationPrefsJson: {
+            notifyOnSubmission: true,
+            termsAcceptedAt: acceptedAt,
+            termsVersion: LEGAL_DOCUMENT_VERSION,
+          },
           status: "ACTIVE",
           planId: defaultPlan?.id ?? null,
         },
@@ -109,6 +109,9 @@ export async function POST(request: NextRequest) {
           metadataJson: {
             host: tenant.resolvedHost,
             scopeType: tenant.scopeType,
+            termsAccepted: true,
+            termsAcceptedAt: acceptedAt,
+            termsVersion: LEGAL_DOCUMENT_VERSION,
           },
         },
       });

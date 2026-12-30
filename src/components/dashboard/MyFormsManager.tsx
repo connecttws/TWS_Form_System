@@ -1,9 +1,13 @@
 "use client";
 
-import { Copy, ExternalLink, FileEdit, LayoutTemplate, Plus, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, FileEdit, LayoutTemplate, Link2, Loader2, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ConnectCrmModal } from "@/components/dashboard/ConnectCrmModal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PendingLink } from "@/components/ui/NavigationProgress";
+import { useToast } from "@/components/ui/ToastProvider";
 
 export interface CustomerFormRow {
   id: string;
@@ -21,6 +25,7 @@ export interface CustomerFormRow {
 
 export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow[] }) {
   const router = useRouter();
+  const toast = useToast();
   const [forms, setForms] = useState<CustomerFormRow[]>(initialForms);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED">("ALL");
   const [showCreate, setShowCreate] = useState(false);
@@ -29,6 +34,8 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CustomerFormRow | null>(null);
+  const [crmTarget, setCrmTarget] = useState<CustomerFormRow | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function reloadForms() {
@@ -57,6 +64,7 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
       setTitle("");
       setDescription("");
       setShowCreate(false);
+      toast.success("Form created — opening Builder...");
       router.push(`/dashboard/forms/${data.form.id}/builder`);
       router.refresh();
     } finally {
@@ -76,9 +84,14 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to update form status.");
+        const msg = data.error ?? "Failed to update form status.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
+      toast.success(
+        nextStatus === "PUBLISHED" ? `"${form.title}" is now published.` : `"${form.title}" moved to Draft.`
+      );
       await reloadForms();
       router.refresh();
     } finally {
@@ -93,9 +106,13 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
       const res = await fetch(`/api/dashboard/forms/${form.id}`, { method: "DELETE" });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to delete form.");
+        const msg = data.error ?? "Failed to delete form.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
+      toast.success(`"${form.title}" deleted.`);
+      setDeleteTarget(null);
       await reloadForms();
       router.refresh();
     } finally {
@@ -107,6 +124,7 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
     const url = `${window.location.origin}/f/${form.account.slug}/${form.slug}`;
     void navigator.clipboard?.writeText(url);
     setCopiedId(form.id);
+    toast.info("Public form link copied to clipboard.");
     setTimeout(() => setCopiedId(null), 2000);
   }
 
@@ -123,17 +141,17 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
+          <PendingLink
             href="/dashboard/templates"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 shadow-xs transition"
           >
             <LayoutTemplate className="h-4 w-4 text-indigo-600" />
-            Choose Template
-          </Link>
+            <span>Choose Template</span>
+          </PendingLink>
           <button
             type="button"
             onClick={() => setShowCreate((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm hover:shadow transition"
             style={{ backgroundColor: "var(--brand-primary)" }}
           >
             <Plus className="h-4 w-4" />
@@ -198,8 +216,9 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
             <button
               type="submit"
               disabled={creating}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 shadow-sm disabled:opacity-50"
             >
+              {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {creating ? "Creating..." : "Create & Open Builder"}
             </button>
           </div>
@@ -214,7 +233,7 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
           >
             <LayoutTemplate className="h-4 w-4" />
-            Browse 10 Ready-Made Templates
+            Browse 12 Ready-Made Templates
           </Link>
         </div>
       ) : (
@@ -224,7 +243,7 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
             return (
               <div
                 key={form.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between gap-4"
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs tws-card-interactive flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -259,30 +278,39 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
                   <div className="flex items-center gap-2">
-                    <Link
+                    <PendingLink
                       href={`/dashboard/forms/${form.id}/builder`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 shadow-2xs"
                     >
                       <FileEdit className="h-3.5 w-3.5" />
-                      Builder
-                    </Link>
-                    <Link
+                      <span>Builder</span>
+                    </PendingLink>
+                    <PendingLink
                       href={`/dashboard/forms/${form.id}/submissions`}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      Responses ({form.submissionCount})
-                    </Link>
+                      <span>Responses ({form.submissionCount})</span>
+                    </PendingLink>
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleTogglePublish(form)}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
+                      {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                       {form.status === "PUBLISHED" ? "Unpublish" : "Publish"}
                     </button>
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCrmTarget(form)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>Connect with CRM</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleCopyPublicLink(form)}
@@ -303,9 +331,9 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() => void handleDelete(form)}
+                      onClick={() => setDeleteTarget(form)}
                       title="Delete form"
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50"
+                      className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -316,6 +344,23 @@ export function MyFormsManager({ initialForms }: { initialForms: CustomerFormRow
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => (deleteTarget ? handleDelete(deleteTarget) : undefined)}
+        loading={Boolean(deleteTarget && busyId === deleteTarget.id)}
+        title={`Delete "${deleteTarget?.title}"?`}
+        description="This permanently deletes the form, its question blocks, and all collected responses. This action cannot be undone."
+        confirmLabel="Delete Form"
+      />
+
+      <ConnectCrmModal
+        open={Boolean(crmTarget)}
+        formId={crmTarget?.id ?? null}
+        formTitle={crmTarget?.title}
+        onClose={() => setCrmTarget(null)}
+      />
     </div>
   );
 }

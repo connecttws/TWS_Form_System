@@ -1,9 +1,10 @@
 "use client";
 
-import { Eye, LayoutTemplate, Monitor, Search, Smartphone, Sparkles } from "lucide-react";
+import { Eye, LayoutTemplate, Loader2, Monitor, Search, Smartphone, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { FormPreviewRenderer } from "@/components/builder/FormPreviewRenderer";
+import { useToast } from "@/components/ui/ToastProvider";
 import type { BuilderBlockState } from "@/lib/block-catalog";
 import type {
   FormBlockLogicRule,
@@ -91,6 +92,7 @@ function toPreviewBlocks(tpl: GalleryTemplate): BuilderBlockState[] {
 
 export function TemplatesGalleryClient({ templates }: { templates: GalleryTemplate[] }) {
   const router = useRouter();
+  const toast = useToast();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [preferredLayout, setPreferredLayout] = useState<"one_by_one" | "classic">("one_by_one");
@@ -109,11 +111,13 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
     const q = query.trim().toLowerCase();
     return templates.filter((tpl) => {
       const catMatch = selectedCategory === "All" || tpl.category === selectedCategory;
+      const tags = Array.isArray(tpl.settingsJson?.tags) ? tpl.settingsJson!.tags : [];
       const textMatch =
         !q ||
         tpl.title.toLowerCase().includes(q) ||
         tpl.description.toLowerCase().includes(q) ||
-        tpl.useCase.toLowerCase().includes(q);
+        tpl.useCase.toLowerCase().includes(q) ||
+        tags.some((t) => t.toLowerCase().includes(q));
       return catMatch && textMatch;
     });
   }, [templates, selectedCategory, query]);
@@ -135,9 +139,12 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
       });
       const data = (await res.json()) as { error?: string; form?: { id: string } };
       if (!res.ok || !data.form) {
-        setError(data.error ?? "Unable to create form from template.");
+        const msg = data.error ?? "Unable to create form from template.";
+        setError(msg);
+        toast.error(msg);
         return;
       }
+      toast.success("Template cloned — opening Builder...");
       router.push(`/dashboard/forms/${data.form.id}/builder`);
       router.refresh();
     } finally {
@@ -229,7 +236,7 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
           return (
             <div
               key={tpl.id}
-              className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col justify-between hover:border-slate-300 transition"
+              className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs tws-card-interactive flex flex-col justify-between hover:border-slate-300"
             >
               <div>
                 <div className="h-2 w-full" style={{ backgroundColor: accent }} />
@@ -247,6 +254,18 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
                   <p className="mt-3 text-[11px] font-medium text-slate-500">
                     Best for: <span className="text-slate-700">{tpl.useCase}</span>
                   </p>
+                  {Array.isArray(tpl.settingsJson?.tags) && tpl.settingsJson!.tags.length > 0 ? (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {tpl.settingsJson!.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-100"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
@@ -263,10 +282,14 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
                   type="button"
                   disabled={cloningId === tpl.id}
                   onClick={() => void handleUseTemplate(tpl)}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:opacity-95 disabled:opacity-60"
                   style={{ backgroundColor: accent }}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  {cloningId === tpl.id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
                   {cloningId === tpl.id ? "Cloning..." : "Use Template"}
                 </button>
               </div>
@@ -276,8 +299,8 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
       </div>
 
       {previewTemplate ? (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-4xl w-full p-5 sm:p-6 shadow-xl flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-4xl w-full p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]">
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
@@ -359,7 +382,21 @@ export function TemplatesGalleryClient({ templates }: { templates: GalleryTempla
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto py-4 bg-slate-50/70 dark:bg-slate-950/60 rounded-xl my-3 px-3">
+            <div className="flex-1 overflow-y-auto py-4 bg-slate-50/70 dark:bg-slate-950/60 rounded-xl my-3 px-3 space-y-4">
+              {Array.isArray(previewTemplate.settingsJson?.implementationRecommendations) &&
+              previewTemplate.settingsJson!.implementationRecommendations.length > 0 ? (
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 p-3.5 text-xs space-y-1.5">
+                  <div className="font-bold text-emerald-900 dark:text-emerald-200">
+                    Implementation Recommendations &amp; What To Do
+                  </div>
+                  <ul className="list-disc pl-4 space-y-1 text-emerald-800 dark:text-emerald-300">
+                    {previewTemplate.settingsJson!.implementationRecommendations.map((tip) => (
+                      <li key={tip}>{tip}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
               <FormPreviewRenderer
                 key={`${previewTemplate.id}-${previewLayout}-${previewViewport}`}
                 title={previewTemplate.title}
