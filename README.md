@@ -7,7 +7,8 @@ Multi-tenant form builder, template library, and submission management platform 
 - **Multi-Tenant & White-Label Support**: Role-based portals for Super Admin (`/superman`), Agencies (`/agency`), and Customers (`/dashboard`), supporting `FULL` and `POWERED_BY_TWS` white-label modes and scoped plans (`PLATFORM_AGENCY`, `PLATFORM_DIRECT`, `AGENCY_CUSTOMER`).
 - **Interactive Form Builder & Templates**: Create forms (`DRAFT`, `PUBLISHED`, `ARCHIVED`) from scratch or clone from `FormTemplate` presets using rich `FormBlock` types (`HEADING`, `PARAGRAPH`, `SHORT_TEXT`, `LONG_TEXT`, `EMAIL`, `PHONE`, `MULTIPLE_CHOICE`, `CHECKBOXES`, `DROPDOWN`, `DATE_TIME`, `RATING`, `SCALE`, `FILE_UPLOAD`, `MEDIA`, `DIVIDER`, `PAGE_BREAK`).
 - **Public Form Runner**: Hosted public forms at `/f/[accountSlug]/[formSlug]` with validation, rate limiting, and multi-page flow support.
-- **Submissions & CSV Export**: Structured `FormResponse` and `ResponseAnswer` storage, submissions console, analytics views, and CSV export.
+- **Submissions & CSV Export**: Structured `FormResponse` and `ResponseAnswer` storage, submissions console with Respondent Contact Details inspector, in-place deduplication with revision history, analytics views, and CSV export.
+- **CRM Integration & Lead Context**: Scoped per-form CRM Bearer tokens (`/api/dashboard/forms/[id]/crm-token`), isolated submissions API (`/api/integrations/crm/submissions` with `?leadId`/`?email`/`?phone` & `?summary=true`), and automatic contact/lead-ID capture from URL params, referrers, and `postMessage` (`TWS_FORM_CONTEXT`).
 - **Integrations & Audit Logging**: Per-form `FormIntegration` triggers (`WEBHOOK`, `EMAIL_NOTIFY`, `TWS_WHATSAPP_CONNECT`), `PlatformIntegration` settings (`EMAIL_SMTP_RESEND`, `FILE_STORAGE_S3`, `TWS_WHATSAPP_CONNECT`, `BILLING_GATEWAY`), and `AuditLog` tracking.
 
 ## Tech Stack
