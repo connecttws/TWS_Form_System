@@ -69,7 +69,7 @@ export function BlockInspectorPanel({
   }
 
   return (
-    <aside className="w-80 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-full overflow-hidden">
+    <aside className="tws-app-sidebar w-80 shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col h-full overflow-hidden">
       <div className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold">
         {(["block", "design", "settings"] as const).map((t) => (
           <button

@@ -41,7 +41,7 @@ export function DashboardShellLayout({
 
       <div className="flex-1 flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex w-64 shrink-0 border-r border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col justify-between shadow-[4px_0_24px_-14px_rgba(15,23,42,0.12)] dark:shadow-[4px_0_24px_-12px_rgba(0,0,0,0.45)] z-10">
+        <aside className="tws-app-sidebar hidden lg:flex w-64 shrink-0 border-r border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col justify-between shadow-[4px_0_24px_-14px_rgba(15,23,42,0.12)] dark:shadow-[4px_0_24px_-12px_rgba(0,0,0,0.45)] z-10">
           <div>
             {brandHeader}
             <SidebarNav items={navItems} />
@@ -56,7 +56,7 @@ export function DashboardShellLayout({
               className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"
               onClick={() => setMobileOpen(false)}
             />
-            <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between h-full z-10 shadow-2xl">
+            <aside className="tws-app-sidebar relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between h-full z-10 shadow-2xl">
               <div>
                 <div className="flex items-center justify-between pr-3">
                   <div className="flex-1 min-w-0">{brandHeader}</div>
@@ -78,7 +78,7 @@ export function DashboardShellLayout({
 
         {/* Main Viewport */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-16 border-b border-slate-200/90 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.06)] dark:shadow-[0_1px_14px_-4px_rgba(0,0,0,0.45)]">
+          <header className="tws-app-header h-16 border-b border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.06)] dark:shadow-[0_1px_14px_-4px_rgba(0,0,0,0.45)]">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -100,11 +100,9 @@ export function DashboardShellLayout({
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <span
-                className="hidden sm:inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border dark:border-slate-700 shadow-2xs"
+                className="hidden sm:inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase border border-slate-300/60 dark:border-slate-700 bg-indigo-500/5 dark:bg-indigo-500/15 shadow-2xs"
                 style={{
                   color: primaryColor || "var(--brand-primary)",
-                  borderColor: "rgba(148, 163, 184, 0.35)",
-                  backgroundColor: "rgba(79, 70, 229, 0.06)",
                 }}
               >
                 {accountTypeLabel}
@@ -121,7 +119,7 @@ export function DashboardShellLayout({
             {children}
           </main>
 
-          <footer className="border-t border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 py-3 bg-white/60 dark:bg-slate-900/60">
+          <footer className="tws-app-footer border-t border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 py-3 bg-white/60 dark:bg-slate-900/60">
             <LegalFooterLinks includeAbuse />
           </footer>
         </div>

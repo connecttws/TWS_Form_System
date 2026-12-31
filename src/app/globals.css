@@ -12,6 +12,47 @@ html.dark {
   color-scheme: dark;
 }
 
+html.dark body {
+  background-color: #020617;
+  color: #f1f5f9;
+}
+
+/* Bulletproof dark surfaces for app shell headers, sidebars, and footers */
+html.dark header:not(.tws-light-header),
+html.dark .tws-app-header {
+  background-color: rgba(15, 23, 42, 0.94);
+  border-color: #1e293b;
+  color: #f1f5f9;
+}
+
+html.dark .tws-app-header .bg-white {
+  background-color: #1e293b;
+}
+
+html.dark .tws-app-header .border-slate-200 {
+  border-color: #334155;
+}
+
+html.dark .tws-app-header .text-slate-700 {
+  color: #e2e8f0;
+}
+
+html.dark .tws-app-sidebar {
+  background-color: #0f172a;
+  border-color: #1e293b;
+  color: #f1f5f9;
+}
+
+html.dark .tws-app-footer {
+  background-color: rgba(15, 23, 42, 0.72);
+  border-color: #1e293b;
+  color: #94a3b8;
+}
+
+html.dark .tws-logo-surface {
+  background-color: #ffffff;
+}
+
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
@@ -180,8 +221,18 @@ body {
   color: #818cf8;
 }
 
-.dark .tws-dark-surface .bg-indigo-50 {
+.dark .tws-dark-surface .bg-indigo-50,
+.dark .tws-dark-surface .bg-indigo-50\/80 {
   background-color: rgba(49, 46, 129, 0.45);
+}
+
+.dark .tws-dark-surface .border-indigo-100,
+.dark .tws-dark-surface .border-indigo-200 {
+  border-color: rgba(99, 102, 241, 0.35);
+}
+
+.dark .tws-dark-surface .hover\:bg-indigo-100:hover {
+  background-color: rgba(49, 46, 129, 0.65);
 }
 
 .dark .tws-dark-surface .bg-emerald-50 {

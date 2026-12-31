@@ -28,7 +28,7 @@ export function TwsLogo({
 
   return (
     <div
-      className={`inline-flex items-center justify-center bg-white border border-slate-200/80 dark:border-slate-700/80 shadow-sm shrink-0 overflow-hidden ${sizeClasses} ${className}`}
+      className={`tws-logo-surface inline-flex items-center justify-center bg-white border border-slate-200/80 dark:border-slate-700/80 shadow-sm shrink-0 overflow-hidden ${sizeClasses} ${className}`}
     >
       <img
         src={src}

@@ -8,7 +8,7 @@ function Skeleton({ className = "" }: { className?: string }) {
 export function DashboardSkeleton({ label = "Loading workspace..." }: { label?: string }) {
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950">
-      <aside className="hidden lg:flex w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col p-5 space-y-6">
+      <aside className="tws-app-sidebar hidden lg:flex w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col p-5 space-y-6">
         <div className="flex items-center gap-3">
           <Skeleton className="h-10 w-24 rounded-xl" />
         </div>
@@ -20,7 +20,7 @@ export function DashboardSkeleton({ label = "Loading workspace..." }: { label?: 
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 flex items-center justify-between">
+        <header className="tws-app-header h-16 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 flex items-center justify-between">
           <div className="space-y-1.5">
             <Skeleton className="h-4 w-36" />
             <Skeleton className="h-3 w-56 hidden sm:block" />
@@ -66,7 +66,7 @@ export function DashboardSkeleton({ label = "Loading workspace..." }: { label?: 
 export function BuilderSkeleton() {
   return (
     <div className="h-screen flex flex-col bg-slate-100 dark:bg-slate-950 overflow-hidden">
-      <header className="h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 flex items-center justify-between">
+      <header className="tws-app-header h-14 shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Skeleton className="h-8 w-20 rounded-lg" />
           <Skeleton className="h-6 w-48 rounded-lg" />

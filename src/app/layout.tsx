@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='tws-forms-theme';var s=localStorage.getItem(k);var d=s==='dark'||(!s&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){var s=null;try{s=localStorage.getItem('tws-forms-theme');}catch(e){}var m=false;try{m=window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}var d=s==='dark'||(!s&&m);if(d){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}})();`;
 
 export default async function RootLayout({
   children,
